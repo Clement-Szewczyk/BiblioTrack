@@ -1,0 +1,21 @@
+@ApiService_HostAddress = http://localhost:5597
+
+### État de l’API
+GET {{ApiService_HostAddress}}/
+Accept: application/json
+
+### Rechercher un ouvrage dans Google Books
+GET {{ApiService_HostAddress}}/api/books/search?query=Le%20Petit%20Prince
+Accept: application/json
+
+### Requête invalide — query manquante
+GET {{ApiService_HostAddress}}/api/books/search
+Accept: application/json
+
+### Derniers ouvrages importés
+GET {{ApiService_HostAddress}}/api/books/recent
+Accept: application/json
+
+### OpenAPI (disponible en environnement Development)
+GET {{ApiService_HostAddress}}/openapi/v1.json
+Accept: application/json

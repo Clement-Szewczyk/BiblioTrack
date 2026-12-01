@@ -1,0 +1,112 @@
+.hero {
+    padding: 4rem clamp(1.5rem, 7vw, 6rem);
+    border-radius: 1.5rem;
+    background: linear-gradient(130deg, #173b34, #2d6654);
+    color: #fff;
+}
+
+.hero h1 {
+    max-width: 13ch;
+    margin: 0.5rem 0 1rem;
+    font-family: Georgia, serif;
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    line-height: 1.03;
+}
+
+.hero > p:not(.eyebrow) {
+    max-width: 42rem;
+    color: #e0eee8;
+    font-size: 1.1rem;
+}
+
+.eyebrow {
+    margin: 0;
+    color: #b6d2c2;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.primary-link {
+    display: inline-flex;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    padding: 0.8rem 1.1rem;
+    border-radius: 0.5rem;
+    background: #e9c78e;
+    color: #173b34;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.recent-section {
+    padding: 3rem 0;
+}
+
+.section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.section-heading h2 {
+    margin: 0.3rem 0 0;
+    font-family: Georgia, serif;
+}
+
+.section-heading .eyebrow {
+    color: #547467;
+}
+
+.book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 1rem;
+}
+
+.book-card {
+    display: flex;
+    min-height: 8rem;
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem;
+    border: 1px solid #e3e7e1;
+    border-radius: 0.75rem;
+    background: #fff;
+}
+
+.book-card img,
+.cover-placeholder {
+    width: 4rem;
+    height: 5.5rem;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: 0.25rem;
+}
+
+.cover-placeholder {
+    display: grid;
+    place-items: center;
+    background: #dce8df;
+    color: #315a49;
+    font-family: Georgia, serif;
+    font-size: 1.4rem;
+}
+
+.book-card h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.book-card p,
+.status-message {
+    margin: 0.4rem 0 0;
+    color: #63716a;
+}
+
+.error-message {
+    color: #9c2c2c;
+}

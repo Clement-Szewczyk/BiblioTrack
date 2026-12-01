@@ -1,0 +1,15 @@
+﻿@page "/books/{Id:int}"
+@attribute [Authorize]
+
+<PageTitle>Détail du livre — BiblioTrack</PageTitle>
+
+<section class="private-page">
+    <p class="eyebrow">Fiche de lecture</p>
+    <h1>Détail du livre</h1>
+    <p>La fiche détaillée et les actions de suivi seront disponibles lorsque la gestion de bibliothèque sera intégrée.</p>
+</section>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+}

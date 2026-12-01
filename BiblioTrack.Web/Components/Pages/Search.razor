@@ -1,0 +1,111 @@
+﻿@page "/search"
+@rendermode InteractiveServer
+@inject BooksApiClient BooksApi
+@inject ILogger<Search> Logger
+
+<PageTitle>Recherche de livres — BiblioTrack</PageTitle>
+
+<section class="search-page">
+    <p class="eyebrow">Google Books</p>
+    <h1>Quel livre cherchez-vous ?</h1>
+    <p>Recherchez un livre par son titre ou le nom de son auteur.</p>
+
+    <form class="search-form" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+        <label for="book-query">Votre recherche</label>
+        <div class="search-input-row">
+            <input id="book-query" @bind="query" placeholder="Ex. Le Petit Prince ou Antoine de Saint-Exupéry" />
+            <button type="submit" disabled="@searching">@(searching ? "Recherche…" : "Rechercher")</button>
+        </div>
+    </form>
+
+    @if (errorMessage is not null)
+    {
+        <p class="message error-message" role="alert">@errorMessage</p>
+    }
+    else if (hasSearched && results.Count == 0 && !searching)
+    {
+        <p class="message">Aucun ouvrage trouvé. Essayez un autre titre ou un nom d’auteur.</p>
+    }
+    else if (results.Count > 0)
+    {
+        <p class="result-count">@results.Count résultat(s)</p>
+        <div class="result-list">
+            @foreach (var book in results)
+            {
+                <article class="result-card">
+                    @if (book.CoverUrl is not null)
+                    {
+                        <img src="@book.CoverUrl" alt="" />
+                    }
+                    else
+                    {
+                        <div class="cover-placeholder" aria-hidden="true">BT</div>
+                    }
+                    <div class="book-info">
+                        <h2>@book.Title</h2>
+                        <p>@book.Author</p>
+                        <p class="metadata">
+                            @if (book.Publisher is not null)
+                            {
+                                <span>@book.Publisher</span>
+                            }
+                            @if (book.PublicationYear is not null)
+                            {
+                                <span>@book.PublicationYear</span>
+                            }
+                            @if (book.Isbn is not null)
+                            {
+                                <span>ISBN @book.Isbn</span>
+                            }
+                        </p>
+                    </div>
+                    <AuthorizeView>
+                        <Authorized>
+                            <span class="save-hint">Ajout à la bibliothèque bientôt disponible</span>
+                        </Authorized>
+                        <NotAuthorized>
+                            <a class="sign-in-link" href="/login">Se connecter pour ajouter</a>
+                        </NotAuthorized>
+                    </AuthorizeView>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private string query = "";
+    private IReadOnlyList<BookSearchResult> results = [];
+    private bool searching;
+    private bool hasSearched;
+    private string? errorMessage;
+
+    private async Task SearchAsync()
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            errorMessage = "Saisissez un titre ou un nom d’auteur.";
+            results = [];
+            return;
+        }
+
+        searching = true;
+        hasSearched = true;
+        errorMessage = null;
+        results = [];
+
+        try
+        {
+            results = await BooksApi.SearchAsync(query.Trim());
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "Google Books search failed.");
+            errorMessage = "La recherche Google Books est momentanément indisponible. Réessayez plus tard.";
+        }
+        finally
+        {
+            searching = false;
+        }
+    }
+}

@@ -1,0 +1,52 @@
+using BiblioTrack.Contracts;
+using BiblioTrack.ApiService.Services;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+
+namespace BiblioTrack.ApiService.Endpoints;
+
+public static class BookEndpoints
+{
+    public static WebApplication MapBookEndpoints(this WebApplication app)
+    {
+        var books = app.MapGroup("/api/books").WithTags("Books");
+
+        books.MapGet("/search", async Task<Results<Ok<IReadOnlyList<BookSearchResult>>, BadRequest<ProblemDetails>>> (
+            string? query,
+            IGoogleBooksService catalog,
+            CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return TypedResults.BadRequest(new ProblemDetails
+                {
+                    Title = "Requête invalide",
+                    Detail = "Le paramètre query ne peut pas être vide.",
+                    Status = StatusCodes.Status400BadRequest
+                });
+            }
+
+            var results = await catalog.SearchAsync(query.Trim(), cancellationToken);
+            return TypedResults.Ok(results);
+        })
+            .WithName("SearchGoogleBooks")
+            .WithSummary("Recherche dans Google Books")
+            .WithDescription("Recherche des ouvrages par titre ou auteur via l’API Google Books.")
+            .Produces<IReadOnlyList<BookSearchResult>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        books.MapGet("/recent", async Task<Ok<IReadOnlyList<RecentBookResponse>>> (
+            IBookService service,
+            CancellationToken cancellationToken) =>
+        {
+            var recent = await service.GetRecentAsync(cancellationToken);
+            return TypedResults.Ok<IReadOnlyList<RecentBookResponse>>(recent);
+        })
+            .WithName("GetRecentBooks")
+            .WithSummary("Récupère les derniers ouvrages importés")
+            .WithDescription("Retourne les huit derniers ouvrages ajoutés au catalogue partagé.")
+            .Produces<IReadOnlyList<RecentBookResponse>>();
+
+        return app;
+    }
+}

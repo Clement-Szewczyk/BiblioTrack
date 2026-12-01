@@ -1,0 +1,80 @@
+﻿@page "/"
+@inject BooksApiClient BooksApi
+@inject ILogger<Home> Logger
+
+<PageTitle>Accueil — BiblioTrack</PageTitle>
+
+<section class="hero">
+    <p class="eyebrow">Votre bibliothèque, à votre rythme</p>
+    <h1>Gardez une trace de vos lectures.</h1>
+    <p>Retrouvez des ouvrages du catalogue de la Bibliothèque nationale de France et préparez votre prochaine lecture.</p>
+    <a class="primary-link" href="/search">Explorer le catalogue <span aria-hidden="true">→</span></a>
+</section>
+
+<section class="recent-section" aria-labelledby="recent-heading">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">La communauté</p>
+            <h2 id="recent-heading">Ajouts récents</h2>
+        </div>
+        <a href="/search">Voir le catalogue</a>
+    </div>
+
+    @if (loading)
+    {
+        <p class="status-message">Chargement des derniers ouvrages…</p>
+    }
+    else if (loadError is not null)
+    {
+        <p class="status-message error-message">@loadError</p>
+    }
+    else if (recentBooks.Count == 0)
+    {
+        <p class="status-message">Aucun ouvrage n’a encore été ajouté. Lancez une recherche pour commencer.</p>
+    }
+    else
+    {
+        <div class="book-grid">
+            @foreach (var book in recentBooks)
+            {
+                <article class="book-card">
+                    @if (book.CoverUrl is not null)
+                    {
+                        <img src="@book.CoverUrl" alt="" />
+                    }
+                    else
+                    {
+                        <div class="cover-placeholder" aria-hidden="true">BT</div>
+                    }
+                    <div>
+                        <h3>@book.Title</h3>
+                        <p>@book.Author</p>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<RecentBookResponse> recentBooks = [];
+    private bool loading = true;
+    private string? loadError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recentBooks = await BooksApi.GetRecentAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "Could not load recently added books.");
+            loadError = "Les derniers ouvrages sont momentanément indisponibles.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

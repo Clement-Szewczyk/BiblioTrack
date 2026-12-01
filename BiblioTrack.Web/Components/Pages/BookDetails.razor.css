@@ -1,0 +1,21 @@
+.private-page {
+    max-width: 50rem;
+    margin: 3rem auto;
+    padding: 2rem;
+    border-radius: 1rem;
+    background: #fff;
+}
+
+.eyebrow {
+    color: #547467;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+h1 {
+    color: #173b34;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 6vw, 3rem);
+}

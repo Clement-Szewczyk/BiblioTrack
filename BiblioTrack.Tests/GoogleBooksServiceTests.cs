@@ -1,0 +1,90 @@
+using System.Net;
+using System.Text;
+using System.Collections.Concurrent;
+using BiblioTrack.ApiService.Services;
+
+namespace BiblioTrack.Tests;
+
+public sealed class GoogleBooksServiceTests
+{
+    [Fact]
+    public async Task SearchAsync_MapsGoogleBooksVolumeInfo()
+    {
+        const string responseJson = """
+            {
+              "items": [
+                {
+                  "id": "google-volume-id",
+                  "volumeInfo": {
+                    "title": "Le Petit Prince",
+                    "authors": ["Antoine de Saint-Exupéry"],
+                    "publisher": "Gallimard",
+                    "publishedDate": "1943-04-06",
+                    "industryIdentifiers": [
+                      { "type": "ISBN_10", "identifier": "2070612759" },
+                      { "type": "ISBN_13", "identifier": "9782070612759" }
+                    ],
+                    "imageLinks": { "thumbnail": "http://books.example/cover?zoom=5&edge=curl" }
+                  }
+                },
+                { "id": "missing-title", "volumeInfo": {} }
+              ]
+            }
+            """;
+
+        using var client = CreateClient(_ => responseJson);
+        var service = new GoogleBooksService(client);
+
+        var result = Assert.Single(await service.SearchAsync("Le Petit Prince", CancellationToken.None));
+
+        Assert.Equal("google-volume-id", result.GoogleBooksId);
+        Assert.Equal("Le Petit Prince", result.Title);
+        Assert.Equal("Antoine de Saint-Exupéry", result.Author);
+        Assert.Equal("9782070612759", result.Isbn);
+        Assert.Equal("Gallimard", result.Publisher);
+        Assert.Equal(1943, result.PublicationYear);
+        Assert.Equal("https://books.example/cover?zoom=1", result.CoverUrl);
+    }
+
+    [Fact]
+    public async Task SearchAsync_SearchesTitlesAndAuthorsInsteadOfIsbn()
+    {
+        var requestUris = new ConcurrentBag<Uri>();
+        using var client = CreateClient(request =>
+        {
+            requestUris.Add(request.RequestUri!);
+            return """{"items":[]}""";
+        });
+        var service = new GoogleBooksService(client);
+
+        await service.SearchAsync("Le Petit Prince", CancellationToken.None);
+
+        Assert.Equal(2, requestUris.Count);
+        Assert.Contains(requestUris, uri =>
+            uri.Query.Contains("q=intitle%3ALe%20Petit%20Prince", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(requestUris, uri =>
+            uri.Query.Contains("q=inauthor%3ALe%20Petit%20Prince", StringComparison.OrdinalIgnoreCase));
+        Assert.All(requestUris, uri =>
+        {
+            Assert.Contains("maxResults=10", uri.Query, StringComparison.Ordinal);
+            Assert.Contains("country=FR", uri.Query, StringComparison.Ordinal);
+            Assert.DoesNotContain("isbn%3A", uri.Query, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    private static HttpClient CreateClient(Func<HttpRequestMessage, string> responseFactory) =>
+        new(new StubHttpMessageHandler(request =>
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(responseFactory(request), Encoding.UTF8, "application/json")
+            }));
+
+    private sealed class StubHttpMessageHandler(
+        Func<HttpRequestMessage, HttpResponseMessage> responseFactory) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(responseFactory(request));
+    }
+}

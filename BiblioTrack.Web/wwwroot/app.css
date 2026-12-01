@@ -1,0 +1,23 @@
+:root {
+    --color-ink: #24352e;
+    --color-muted: #63716a;
+    --color-paper: #f7f8f5;
+    --color-green: #245641;
+    --font-body: "Segoe UI", Arial, sans-serif;
+}
+
+html {
+    min-width: 320px;
+    background: var(--color-paper);
+}
+
+body {
+    margin: 0;
+    color: var(--color-ink);
+    font-family: var(--font-body);
+}
+
+button,
+input {
+    font: inherit;
+}

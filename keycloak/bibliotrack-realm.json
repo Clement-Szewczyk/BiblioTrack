@@ -1,0 +1,90 @@
+{
+  "realm": "bibliotrack",
+  "enabled": true,
+  "displayName": "BiblioTrack",
+  "registrationAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "User",
+        "description": "Utilisateur de BiblioTrack"
+      },
+      {
+        "name": "Admin",
+        "description": "Administrateur BiblioTrack",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "User"
+          ]
+        }
+      }
+    ]
+  },
+  "defaultRoles": [
+    "User"
+  ],
+  "clients": [
+    {
+      "clientId": "bibliotrack-web",
+      "name": "BiblioTrack Web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "bibliotrack-api-audience"
+      ]
+    },
+    {
+      "clientId": "bibliotrack-api",
+      "name": "BiblioTrack API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "bibliotrack-api-audience",
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "BiblioTrack API audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "bibliotrack-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "Realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+<header class="nav-header">
+    <a class="brand" href="/">BiblioTrack<span>.</span></a>
+    <nav aria-label="Navigation principale">
+        <NavLink href="/" Match="NavLinkMatch.All">Accueil</NavLink>
+        <NavLink href="/search">Recherche de livres</NavLink>
+        <AuthorizeView>
+            <Authorized>
+                <NavLink href="/library">Ma bibliothèque</NavLink>
+                <NavLink href="/collections">Mes collections</NavLink>
+            </Authorized>
+            <NotAuthorized>
+                <a href="/login">Se connecter</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </nav>
+    <AuthorizeView>
+        <Authorized>
+            <form action="/logout" method="post">
+                <AntiforgeryToken />
+                <button class="account-link" type="submit">Déconnexion</button>
+            </form>
+        </Authorized>
+    </AuthorizeView>
+</header>

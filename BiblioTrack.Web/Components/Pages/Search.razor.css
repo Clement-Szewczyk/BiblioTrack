@@ -1,0 +1,163 @@
+.search-page {
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 3rem 0;
+}
+
+.eyebrow {
+    color: #547467;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+h1,
+h2 {
+    font-family: Georgia, serif;
+}
+
+.search-page > h1 {
+    margin: 0.5rem 0;
+    color: #173b34;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+}
+
+.search-page > p:not(.eyebrow) {
+    color: #63716a;
+}
+
+.search-form {
+    margin: 2rem 0 1.5rem;
+}
+
+.search-form label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+}
+
+.search-input-row {
+    display: flex;
+    gap: 0.6rem;
+}
+
+.search-input-row input {
+    min-width: 0;
+    flex: 1;
+    padding: 0.85rem 1rem;
+    border: 1px solid #cbd6cf;
+    border-radius: 0.5rem;
+}
+
+.search-input-row button {
+    padding: 0 1.2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #245641;
+    color: #fff;
+    font-weight: 700;
+}
+
+.search-input-row button:disabled {
+    opacity: 0.65;
+}
+
+.message {
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background: #f0f3ef;
+    color: #4a5b51;
+}
+
+.error-message {
+    background: #fbeeee;
+    color: #9c2c2c;
+}
+
+.result-count {
+    color: #63716a;
+    font-size: 0.9rem;
+}
+
+.result-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.result-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid #e3e7e1;
+    border-radius: 0.75rem;
+    background: #fff;
+}
+
+.result-card img,
+.cover-placeholder {
+    width: 4.5rem;
+    height: 6rem;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: 0.25rem;
+}
+
+.cover-placeholder {
+    display: grid;
+    place-items: center;
+    background: #dce8df;
+    color: #315a49;
+    font-family: Georgia, serif;
+    font-size: 1.4rem;
+}
+
+.book-info {
+    flex: 1;
+}
+
+.book-info h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+.book-info p {
+    margin: 0.3rem 0;
+}
+
+.metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    color: #63716a;
+    font-size: 0.82rem;
+}
+
+.sign-in-link,
+.save-hint {
+    color: #245641;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: right;
+}
+
+@media (max-width: 700px) {
+    .search-input-row {
+        flex-direction: column;
+    }
+
+    .search-input-row button {
+        min-height: 2.8rem;
+    }
+
+    .result-card {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .sign-in-link,
+    .save-hint {
+        margin-left: 5.5rem;
+    }
+}
