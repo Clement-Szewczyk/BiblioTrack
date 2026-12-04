@@ -25,6 +25,31 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
             .ToArray();
     }
 
+    public async Task<BookSearchResult?> GetByIdAsync(
+        string googleBooksId,
+        CancellationToken cancellationToken)
+    {
+        var apiKey = Environment.GetEnvironmentVariable("GOOGLE_BOOKS_API_KEY")?.Trim();
+        var requestUri = $"{ApiEndpoint}/{Uri.EscapeDataString(googleBooksId)}";
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            requestUri += $"?key={Uri.EscapeDataString(apiKey)}";
+        }
+
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        var item = await response.Content.ReadFromJsonAsync<GoogleBookItem>(
+            cancellationToken: cancellationToken)
+            ?? throw new JsonException("Google Books returned an empty response.");
+
+        return MapBook(item);
+    }
+
     private async Task<IReadOnlyList<BookSearchResult>> SearchFilteredAsync(
         string filteredQuery,
         CancellationToken cancellationToken)
@@ -82,7 +107,8 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
             isbn,
             volume.Publisher,
             publicationYear,
-            GetCoverUrl(volume.ImageLinks));
+            GetCoverUrl(volume.ImageLinks),
+            volume.PageCount is > 0 ? volume.PageCount : null);
     }
 
     private static string? GetCoverUrl(GoogleBookImageLinks? imageLinks)
@@ -123,7 +149,8 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
         [property: JsonPropertyName("publisher")] string? Publisher,
         [property: JsonPropertyName("publishedDate")] string? PublishedDate,
         [property: JsonPropertyName("industryIdentifiers")] GoogleBookIdentifier[]? IndustryIdentifiers,
-        [property: JsonPropertyName("imageLinks")] GoogleBookImageLinks? ImageLinks);
+        [property: JsonPropertyName("imageLinks")] GoogleBookImageLinks? ImageLinks,
+        [property: JsonPropertyName("pageCount")] int? PageCount);
 
     private sealed record GoogleBookIdentifier(
         [property: JsonPropertyName("type")] string Type,

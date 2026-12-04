@@ -24,4 +24,7 @@ public sealed record AddBookToLibraryRequest
 
     [StringLength(2000)]
     public string? CoverUrl { get; init; }
+
+    [Range(1, 1000000)]
+    public int? PageCount { get; init; }
 }

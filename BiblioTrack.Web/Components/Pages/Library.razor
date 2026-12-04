@@ -1,4 +1,5 @@
 ﻿@page "/library"
+@rendermode InteractiveServer
 @attribute [Authorize]
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject BooksApiClient BooksApi
@@ -29,23 +30,17 @@
             @foreach (var book in books)
             {
                 <article class="library-book">
-                    @if (book.CoverUrl is not null)
-                    {
-                        <img src="@book.CoverUrl" alt="" />
-                    }
-                    else
-                    {
-                        <div class="cover-placeholder" aria-hidden="true">BT</div>
-                    }
-                    <div class="library-book-info">
-                        <h2>@book.Title</h2>
-                        <p>@book.Author</p>
-                        <span class="reading-status">@GetStatusLabel(book.Status)</span>
-                        @if (book.TotalPages > 0)
+                    <a class="library-book-link" href="/books/@book.UserBookId">
+                        @if (book.CoverUrl is not null)
                         {
-                            <p>@book.CurrentPage / @book.TotalPages pages</p>
+                            <img src="@book.CoverUrl" alt="" />
                         }
-                    </div>
+                        else
+                        {
+                            <div class="cover-placeholder" aria-hidden="true">BT</div>
+                        }
+                        <h2>@book.Title</h2>
+                    </a>
                 </article>
             }
         </div>
@@ -90,12 +85,4 @@
         }
     }
 
-    private static string GetStatusLabel(string status) => status switch
-    {
-        "ToRead" => "À lire",
-        "Reading" => "En cours",
-        "Finished" => "Terminé",
-        "Abandoned" => "Abandonné",
-        _ => status
-    };
 }

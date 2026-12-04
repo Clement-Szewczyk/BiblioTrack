@@ -42,12 +42,19 @@ h1 {
 }
 
 .library-book {
+    border: 1px solid #e3e7e1;
+    border-radius: 0.75rem;
+}
+
+.library-book-link {
     display: flex;
     align-items: center;
     gap: 1rem;
     padding: 1rem;
-    border: 1px solid #e3e7e1;
-    border-radius: 0.75rem;
+    flex: 1;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
 }
 
 .library-book img,
@@ -68,25 +75,11 @@ h1 {
     font-size: 1.4rem;
 }
 
-.library-book-info h2 {
+.library-book-link h2 {
     margin: 0;
     color: #173b34;
     font-family: Georgia, serif;
     font-size: 1.15rem;
-}
-
-.library-book-info p {
-    margin: 0.3rem 0;
-}
-
-.reading-status {
-    display: inline-block;
-    padding: 0.2rem 0.55rem;
-    border-radius: 1rem;
-    background: #e8f0eb;
-    color: #245641;
-    font-size: 0.8rem;
-    font-weight: 700;
 }
 
 .library-error {

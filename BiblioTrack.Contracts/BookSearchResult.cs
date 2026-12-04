@@ -8,4 +8,5 @@ public sealed record BookSearchResult(
     string? Isbn,
     string? Publisher,
     int? PublicationYear,
-    string? CoverUrl);
+    string? CoverUrl,
+    int? PageCount);

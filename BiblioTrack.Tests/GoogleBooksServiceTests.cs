@@ -24,6 +24,7 @@ public sealed class GoogleBooksServiceTests
                       { "type": "ISBN_10", "identifier": "2070612759" },
                       { "type": "ISBN_13", "identifier": "9782070612759" }
                     ],
+                    "pageCount": 96,
                     "imageLinks": { "thumbnail": "http://books.example/cover?zoom=5&edge=curl" }
                   }
                 },
@@ -44,6 +45,29 @@ public sealed class GoogleBooksServiceTests
         Assert.Equal("Gallimard", result.Publisher);
         Assert.Equal(1943, result.PublicationYear);
         Assert.Equal("https://books.example/cover?zoom=1", result.CoverUrl);
+        Assert.Equal(96, result.PageCount);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_MapsPageCountFromGoogleBooks()
+    {
+        using var client = CreateClient(_ => """
+            {
+              "id": "google-volume-id",
+              "volumeInfo": {
+                "title": "Le Petit Prince",
+                "authors": ["Antoine de Saint-Exupéry"],
+                "pageCount": 96
+              }
+            }
+            """);
+        var service = new GoogleBooksService(client);
+
+        var result = await service.GetByIdAsync("google-volume-id", CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("google-volume-id", result.GoogleBooksId);
+        Assert.Equal(96, result.PageCount);
     }
 
     [Fact]

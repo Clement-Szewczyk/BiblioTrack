@@ -34,14 +34,57 @@ public sealed class BookService(BiblioTrackDbContext db) : IBookService
             .Select(userBook => new LibraryBookResponse(
                 userBook.Id,
                 userBook.BookId,
+                userBook.Book.GoogleBooksId,
                 userBook.Book.Title,
                 userBook.Book.Author,
                 userBook.Book.CoverUrl,
                 userBook.Status.ToString(),
                 userBook.CurrentPage,
                 userBook.TotalPages,
+                userBook.Rating,
+                userBook.Review,
                 userBook.UpdatedAt))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<LibraryBookResponse?> UpdateLibraryBookAsync(
+        Guid userId,
+        int userBookId,
+        UpdateLibraryBookRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userBook = await db.UserBooks
+            .Include(candidate => candidate.Book)
+            .SingleOrDefaultAsync(
+                candidate => candidate.Id == userBookId && candidate.UserId == userId,
+                cancellationToken);
+        if (userBook is null)
+        {
+            return null;
+        }
+
+        userBook.Status = Enum.Parse<ReadingStatus>(request.Status, ignoreCase: false);
+        userBook.CurrentPage = request.CurrentPage;
+        userBook.TotalPages = request.TotalPages;
+        userBook.Rating = request.Rating;
+        userBook.Review = request.Review?.Trim();
+        userBook.UpdatedAt = DateTimeOffset.UtcNow;
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new LibraryBookResponse(
+            userBook.Id,
+            userBook.BookId,
+            userBook.Book.GoogleBooksId,
+            userBook.Book.Title,
+            userBook.Book.Author,
+            userBook.Book.CoverUrl,
+            userBook.Status.ToString(),
+            userBook.CurrentPage,
+            userBook.TotalPages,
+            userBook.Rating,
+            userBook.Review,
+            userBook.UpdatedAt);
     }
 
     public async Task<AddBookToLibraryResponse> AddToLibraryAsync(
@@ -88,6 +131,12 @@ public sealed class BookService(BiblioTrackDbContext db) : IBookService
 
         if (existingUserBook is not null)
         {
+            if (existingUserBook.TotalPages == 0 && request.PageCount is > 0)
+            {
+                existingUserBook.TotalPages = request.PageCount.Value;
+                existingUserBook.UpdatedAt = DateTimeOffset.UtcNow;
+            }
+
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return new AddBookToLibraryResponse(existingUserBook.Id, existingUserBook.BookId, true);
@@ -114,7 +163,8 @@ public sealed class BookService(BiblioTrackDbContext db) : IBookService
         var userBook = new UserBook
         {
             UserId = userId,
-            Book = book
+            Book = book,
+            TotalPages = request.PageCount ?? 0
         };
         db.UserBooks.Add(userBook);
 

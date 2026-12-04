@@ -40,6 +40,18 @@ public sealed class BooksApiClient(HttpClient httpClient)
             ?? [];
     }
 
+    public async Task<BookSearchResult> GetGoogleBookDetailsAsync(
+        string googleBooksId,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await httpClient.GetAsync(
+            $"/api/books/{Uri.EscapeDataString(googleBooksId)}",
+            cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<BookSearchResult>(cancellationToken)
+            ?? throw new JsonException("The API returned an empty Google Books response.");
+    }
+
     public async Task<AddBookToLibraryResponse> AddToLibraryAsync(
         AddBookToLibraryRequest request,
         string accessToken,
@@ -55,5 +67,23 @@ public sealed class BooksApiClient(HttpClient httpClient)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<AddBookToLibraryResponse>(cancellationToken)
             ?? throw new JsonException("The API returned an empty library response.");
+    }
+
+    public async Task<LibraryBookResponse> UpdateLibraryBookAsync(
+        int userBookId,
+        UpdateLibraryBookRequest request,
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Put, $"/api/library/books/{userBookId}")
+        {
+            Content = JsonContent.Create(request)
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using var response = await httpClient.SendAsync(message, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<LibraryBookResponse>(cancellationToken)
+            ?? throw new JsonException("The API returned an empty library book response.");
     }
 }

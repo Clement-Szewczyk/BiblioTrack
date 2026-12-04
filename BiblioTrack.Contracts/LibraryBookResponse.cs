@@ -4,10 +4,13 @@ namespace BiblioTrack.Contracts;
 public sealed record LibraryBookResponse(
     int UserBookId,
     int BookId,
+    string? GoogleBooksId,
     string Title,
     string Author,
     string? CoverUrl,
     string Status,
     int CurrentPage,
     int TotalPages,
+    int? Rating,
+    string? Review,
     DateTimeOffset UpdatedAt);

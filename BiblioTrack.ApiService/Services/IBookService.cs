@@ -14,4 +14,9 @@ public interface IBookService
         string? email,
         AddBookToLibraryRequest request,
         CancellationToken cancellationToken);
+    Task<LibraryBookResponse?> UpdateLibraryBookAsync(
+        Guid userId,
+        int userBookId,
+        UpdateLibraryBookRequest request,
+        CancellationToken cancellationToken);
 }

@@ -86,6 +86,51 @@ public static class LibraryEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized);
 
+        app.MapPut("/api/library/books/{userBookId:int}", async Task<Results<
+            Ok<LibraryBookResponse>,
+            BadRequest<ProblemDetails>,
+            NotFound,
+            UnauthorizedHttpResult>> (
+            int userBookId,
+            UpdateLibraryBookRequest request,
+            ClaimsPrincipal principal,
+            IBookService service,
+            ILoggerFactory loggerFactory,
+            CancellationToken cancellationToken) =>
+        {
+            var logger = loggerFactory.CreateLogger("LibraryEndpoints");
+            var userId = GetUserId(principal, logger);
+            if (userId is null)
+            {
+                return TypedResults.Unauthorized();
+            }
+
+            if (request.CurrentPage > request.TotalPages)
+            {
+                return TypedResults.BadRequest(new ProblemDetails
+                {
+                    Title = "Progression invalide",
+                    Detail = "La page actuelle ne peut pas dépasser le nombre total de pages.",
+                    Status = StatusCodes.Status400BadRequest
+                });
+            }
+
+            var book = await service.UpdateLibraryBookAsync(
+                userId.Value,
+                userBookId,
+                request,
+                cancellationToken);
+            return book is null ? TypedResults.NotFound() : TypedResults.Ok(book);
+        })
+            .RequireAuthorization()
+            .WithName("UpdateLibraryBook")
+            .WithSummary("Met à jour le suivi d’un livre de la bibliothèque")
+            .WithDescription("Modifie le statut de lecture, la progression, la note et l’avis d’un livre appartenant à l’utilisateur connecté.")
+            .Produces<LibraryBookResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status401Unauthorized);
+
         return app;
     }
 

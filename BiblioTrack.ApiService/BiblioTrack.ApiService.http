@@ -37,6 +37,41 @@ Content-Type: application/json
   "coverUrl": "https://books.google.com/books/content?id=zyTCAlFPjgYC&printsec=frontcover"
 }
 
+### Modifier le suivi d’un livre de la bibliothèque
+PUT {{ApiService_HostAddress}}/api/library/books/1
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "status": "Reading",
+  "currentPage": 42,
+  "totalPages": 96,
+  "rating": 4,
+  "review": "Une lecture agréable."
+}
+
+### Progression invalide — doit retourner 400 Bad Request
+PUT {{ApiService_HostAddress}}/api/library/books/1
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "status": "Reading",
+  "currentPage": 100,
+  "totalPages": 96
+}
+
+### Livre inexistant ou appartenant à un autre utilisateur — doit retourner 404 Not Found
+PUT {{ApiService_HostAddress}}/api/library/books/999999
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "status": "ToRead",
+  "currentPage": 0,
+  "totalPages": 0
+}
+
 ### OpenAPI (disponible en environnement Development)
 GET {{ApiService_HostAddress}}/openapi/v1.json
 Accept: application/json

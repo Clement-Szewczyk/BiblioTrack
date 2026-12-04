@@ -35,6 +35,20 @@ public static class BookEndpoints
             .Produces<IReadOnlyList<BookSearchResult>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        books.MapGet("/{googleBooksId}", async Task<Results<Ok<BookSearchResult>, NotFound>> (
+            string googleBooksId,
+            IGoogleBooksService catalog,
+            CancellationToken cancellationToken) =>
+        {
+            var book = await catalog.GetByIdAsync(googleBooksId, cancellationToken);
+            return book is null ? TypedResults.NotFound() : TypedResults.Ok(book);
+        })
+            .WithName("GetGoogleBook")
+            .WithSummary("Récupère les détails d’un ouvrage Google Books")
+            .WithDescription("Retourne les métadonnées Google Books d’un ouvrage, dont son nombre total de pages.")
+            .Produces<BookSearchResult>()
+            .Produces(StatusCodes.Status404NotFound);
+
         books.MapGet("/recent", async Task<Ok<IReadOnlyList<RecentBookResponse>>> (
             IBookService service,
             CancellationToken cancellationToken) =>
