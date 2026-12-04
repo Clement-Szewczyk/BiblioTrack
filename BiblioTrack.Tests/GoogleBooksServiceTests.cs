@@ -92,8 +92,43 @@ public sealed class GoogleBooksServiceTests
         {
             Assert.Contains("maxResults=10", uri.Query, StringComparison.Ordinal);
             Assert.Contains("country=FR", uri.Query, StringComparison.Ordinal);
+            Assert.Contains("langRestrict=fr", uri.Query, StringComparison.Ordinal);
             Assert.DoesNotContain("isbn%3A", uri.Query, StringComparison.OrdinalIgnoreCase);
         });
+    }
+
+    [Fact]
+    public async Task SearchAsync_RestrictsResultsToSelectedLanguage()
+    {
+        var requestUris = new ConcurrentBag<Uri>();
+        using var client = CreateClient(request =>
+        {
+            requestUris.Add(request.RequestUri!);
+            return """{"items":[]}""";
+        });
+        var service = new GoogleBooksService(client);
+
+        await service.SearchAsync("The Hobbit", CancellationToken.None, "en");
+
+        Assert.All(requestUris, uri =>
+            Assert.Contains("langRestrict=en", uri.Query, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task SearchAsync_DoesNotRestrictResultsWhenAllLanguagesAreSelected()
+    {
+        var requestUris = new ConcurrentBag<Uri>();
+        using var client = CreateClient(request =>
+        {
+            requestUris.Add(request.RequestUri!);
+            return """{"items":[]}""";
+        });
+        var service = new GoogleBooksService(client);
+
+        await service.SearchAsync("The Hobbit", CancellationToken.None, "all");
+
+        Assert.All(requestUris, uri =>
+            Assert.DoesNotContain("langRestrict=", uri.Query, StringComparison.Ordinal));
     }
 
     private static HttpClient CreateClient(Func<HttpRequestMessage, string> responseFactory) =>

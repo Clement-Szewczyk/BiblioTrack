@@ -17,6 +17,18 @@
             <input id="book-query" @bind="query" placeholder="Ex. Le Petit Prince ou Antoine de Saint-Exupéry" />
             <button type="submit" disabled="@searching">@(searching ? "Recherche…" : "Rechercher")</button>
         </div>
+        <div class="search-language">
+            <label for="search-language">Langue des résultats</label>
+            <select id="search-language" @bind="selectedLanguage">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="de">Deutsch</option>
+                <option value="it">Italiano</option>
+                <option value="pt">Português</option>
+                <option value="all">Toutes les langues</option>
+            </select>
+        </div>
     </form>
 
     @if (errorMessage is not null)
@@ -144,6 +156,7 @@
 
 @code {
     private string query = "";
+    private string selectedLanguage = "fr";
     private IReadOnlyList<BookSearchResult> results = [];
     private readonly HashSet<string> addingBookIds = [];
     private readonly HashSet<string> addedBookIds = [];
@@ -208,7 +221,7 @@
 
         try
         {
-            results = await BooksApi.SearchAsync(query.Trim());
+            results = await BooksApi.SearchAsync(query.Trim(), language: selectedLanguage);
         }
         catch (HttpRequestException exception)
         {

@@ -14,10 +14,11 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
 
     public async Task<IReadOnlyList<BookSearchResult>> SearchAsync(
         string query,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? language = "fr")
     {
-        var titleResults = SearchFilteredAsync($"intitle:{query}", cancellationToken);
-        var authorResults = SearchFilteredAsync($"inauthor:{query}", cancellationToken);
+        var titleResults = SearchFilteredAsync($"intitle:{query}", language, cancellationToken);
+        var authorResults = SearchFilteredAsync($"inauthor:{query}", language, cancellationToken);
         var results = await Task.WhenAll(titleResults, authorResults);
 
         return results
@@ -59,6 +60,7 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
 
     private async Task<IReadOnlyList<BookSearchResult>> SearchFilteredAsync(
         string filteredQuery,
+        string? language,
         CancellationToken cancellationToken)
     {
         var parameters = new Dictionary<string, string>
@@ -66,9 +68,14 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
             ["q"] = filteredQuery,
             ["maxResults"] = "10",
             ["country"] = "FR",
-            ["langRestrict"] = "fr",
             ["hl"] = "fr"
         };
+        if (!string.IsNullOrWhiteSpace(language)
+            && !string.Equals(language, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            parameters["langRestrict"] = language;
+        }
+
         var apiKey = Environment.GetEnvironmentVariable("GOOGLE_BOOKS_API_KEY")?.Trim();
         if (!string.IsNullOrEmpty(apiKey))
         {

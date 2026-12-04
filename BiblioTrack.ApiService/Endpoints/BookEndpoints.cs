@@ -14,7 +14,8 @@ public static class BookEndpoints
         books.MapGet("/search", async Task<Results<Ok<IReadOnlyList<BookSearchResult>>, BadRequest<ProblemDetails>>> (
             string? query,
             IGoogleBooksService catalog,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            string? language = "fr") =>
         {
             if (string.IsNullOrWhiteSpace(query))
             {
@@ -26,12 +27,12 @@ public static class BookEndpoints
                 });
             }
 
-            var results = await catalog.SearchAsync(query.Trim(), cancellationToken);
+            var results = await catalog.SearchAsync(query.Trim(), cancellationToken, language);
             return TypedResults.Ok(results);
         })
             .WithName("SearchGoogleBooks")
             .WithSummary("Recherche dans Google Books")
-            .WithDescription("Recherche des ouvrages par titre ou auteur via l’API Google Books.")
+            .WithDescription("Recherche des ouvrages par titre ou auteur via l’API Google Books, avec un filtre de langue facultatif.")
             .Produces<IReadOnlyList<BookSearchResult>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 

@@ -30,10 +30,14 @@ public sealed class BooksApiClient(HttpClient httpClient)
 
     public async Task<IReadOnlyList<BookSearchResult>> SearchAsync(
         string query,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? language = "fr")
     {
+        var languageParameter = string.IsNullOrWhiteSpace(language)
+            ? ""
+            : $"&language={Uri.EscapeDataString(language)}";
         using var response = await httpClient.GetAsync(
-            $"/api/books/search?query={Uri.EscapeDataString(query)}",
+            $"/api/books/search?query={Uri.EscapeDataString(query)}{languageParameter}",
             cancellationToken);
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<List<BookSearchResult>>(cancellationToken)

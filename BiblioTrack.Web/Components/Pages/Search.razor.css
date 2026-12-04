@@ -63,6 +63,24 @@ h2 {
     opacity: 0.65;
 }
 
+.search-language {
+    margin-top: 1rem;
+}
+
+.search-language label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+}
+
+.search-language select {
+    min-width: 12rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid #cbd6cf;
+    border-radius: 0.5rem;
+    background: #fff;
+}
+
 .message {
     padding: 1rem;
     border-radius: 0.5rem;
