@@ -7,8 +7,9 @@
 
 <PageTitle>Détail du livre — BiblioTrack</PageTitle>
 
-<section>
-    <a href="/library">Retour à ma bibliothèque</a>
+<section class="book-detail-page">
+    <a class="back-link" href="/library">← Retour à ma bibliothèque</a>
+    <p class="eyebrow">Ma bibliothèque</p>
     <h1>Détail du livre</h1>
 
     @if (loading)
@@ -21,87 +22,124 @@
     }
     else if (book is not null && edit is not null)
     {
-        @if (book.CoverUrl is not null)
-        {
-            <img src="@book.CoverUrl" alt="" />
-        }
-        <h2>@book.Title</h2>
-        <p>Auteur : @book.Author</p>
+        <div class="book-header">
+            <div class="cover-column">
+                @if (book.CoverUrl is not null)
+                {
+                    <img class="book-cover" src="@book.CoverUrl" alt="Couverture de @book.Title" />
+                }
+                else
+                {
+                    <div class="cover-placeholder" aria-hidden="true">BT</div>
+                }
+            </div>
+            <div class="book-heading">
+                <h2>@book.Title</h2>
+                <p class="author">@book.Author</p>
+                <div class="book-meta">
+                    @if (googleBook?.Publisher is not null)
+                    {
+                        <span><strong>Éditeur</strong>@googleBook.Publisher</span>
+                    }
+                    @if (googleBook?.PublicationYear is not null)
+                    {
+                        <span><strong>Publication</strong>@googleBook.PublicationYear</span>
+                    }
+                    @if (googleBook?.PageCount is not null)
+                    {
+                        <span><strong>Pages</strong>@googleBook.PageCount</span>
+                    }
+                    @if (googleBook?.Isbn is not null)
+                    {
+                        <span><strong>ISBN</strong>@googleBook.Isbn</span>
+                    }
+                </div>
+            </div>
+        </div>
 
-        @if (googleBook is not null)
+        @if (googleBook?.Description is not null)
         {
-            @if (googleBook.Isbn is not null)
-            {
-                <p>ISBN : @googleBook.Isbn</p>
-            }
-            @if (googleBook.Publisher is not null)
-            {
-                <p>Éditeur : @googleBook.Publisher</p>
-            }
-            @if (googleBook.PublicationYear is not null)
-            {
-                <p>Année de publication : @googleBook.PublicationYear</p>
-            }
-            @if (googleBook.PageCount is not null)
-            {
-                <p>Nombre de pages (Google Books) : @googleBook.PageCount</p>
-            }
+            <section class="summary-card">
+                <h2>Résumé</h2>
+                <p>@googleBook.Description</p>
+            </section>
         }
         else if (detailsError is not null)
         {
-            <p role="alert">@detailsError</p>
+            <p class="details-error" role="alert">@detailsError</p>
         }
 
-        <p>Statut actuel : @GetStatusLabel(book.Status)</p>
-        <p>Progression actuelle : @book.CurrentPage / @book.TotalPages pages</p>
-        @if (book.Rating is not null)
-        {
-            <p>Note actuelle : @book.Rating / 5</p>
-        }
-        @if (!string.IsNullOrWhiteSpace(book.Review))
-        {
-            <p>Avis actuel : @book.Review</p>
-        }
+        <div class="tracking-grid">
+            <section class="current-tracking">
+                <p class="eyebrow">Votre suivi</p>
+                <h2>@GetStatusLabel(book.Status)</h2>
+                <div class="progress-block">
+                    <div class="progress-label">
+                        <span>Progression</span>
+                        <strong>@book.CurrentPage / @book.TotalPages pages</strong>
+                    </div>
+                    <div class="progress-track" aria-label="Progression de lecture">
+                        <div class="progress-fill" style="width:@GetProgress(book)%"></div>
+                    </div>
+                </div>
+                @if (book.Rating is not null)
+                {
+                    <p class="rating">Note actuelle <strong>@book.Rating / 5</strong></p>
+                }
+                @if (!string.IsNullOrWhiteSpace(book.Review))
+                {
+                    <div class="review-preview">
+                        <strong>Votre avis</strong>
+                        <p>@book.Review</p>
+                    </div>
+                }
+            </section>
 
-        <h2>Modifier le suivi</h2>
-        <form @onsubmit="SaveBookAsync" @onsubmit:preventDefault>
-            <label>
-                Statut
-                <select @bind="edit.Status">
-                    <option value="ToRead">À lire</option>
-                    <option value="Reading">En cours</option>
-                    <option value="Finished">Terminé</option>
-                    <option value="Abandoned">Abandonné</option>
-                </select>
-            </label>
-            <label>
-                Page actuelle
-                <input type="number" min="0" max="1000000" @bind="edit.CurrentPage" />
-            </label>
-            <label>
-                Nombre total de pages
-                <input type="number" min="0" max="1000000" @bind="edit.TotalPages" />
-            </label>
-            <label>
-                Note (sur 5)
-                <input type="number" min="1" max="5" @bind="edit.Rating" />
-            </label>
-            <label>
-                Avis
-                <textarea maxlength="4000" @bind="edit.Review"></textarea>
-            </label>
-            <button type="submit" disabled="@saving">
-                @(saving ? "Enregistrement…" : "Enregistrer")
-            </button>
-        </form>
-        @if (saveMessage is not null)
-        {
-            <p role="status">@saveMessage</p>
-        }
-        @if (saveError is not null)
-        {
-            <p role="alert">@saveError</p>
-        }
+            <section class="edit-card">
+                <p class="eyebrow">Modifier le suivi</p>
+                <h2>Mise à jour</h2>
+                <form @onsubmit="SaveBookAsync" @onsubmit:preventDefault>
+                    <label>
+                        Statut
+                        <select @bind="edit.Status">
+                            <option value="ToRead">À lire</option>
+                            <option value="Reading">En cours</option>
+                            <option value="Finished">Terminé</option>
+                            <option value="Abandoned">Abandonné</option>
+                        </select>
+                    </label>
+                    <div class="form-grid">
+                        <label>
+                            Page actuelle
+                            <input type="number" min="0" max="1000000" @bind="edit.CurrentPage" />
+                        </label>
+                        <label>
+                            Nombre total de pages
+                            <input type="number" min="0" max="1000000" @bind="edit.TotalPages" />
+                        </label>
+                    </div>
+                    <label>
+                        Note (sur 5)
+                        <input type="number" min="1" max="5" @bind="edit.Rating" />
+                    </label>
+                    <label>
+                        Avis
+                        <textarea maxlength="4000" @bind="edit.Review"></textarea>
+                    </label>
+                    <button type="submit" disabled="@saving">
+                        @(saving ? "Enregistrement…" : "Enregistrer")
+                    </button>
+                </form>
+                @if (saveMessage is not null)
+                {
+                    <p class="save-message" role="status">@saveMessage</p>
+                }
+                @if (saveError is not null)
+                {
+                    <p class="save-error" role="alert">@saveError</p>
+                }
+            </section>
+        </div>
     }
 </section>
 
@@ -255,6 +293,16 @@
         "Abandoned" => "Abandonné",
         _ => status
     };
+
+    private static int GetProgress(LibraryBookResponse book)
+    {
+        if (book.TotalPages <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Clamp((int)Math.Round(book.CurrentPage * 100d / book.TotalPages), 0, 100);
+    }
 
     private sealed class LibraryBookEditModel(LibraryBookResponse book)
     {

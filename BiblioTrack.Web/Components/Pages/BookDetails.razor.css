@@ -1,0 +1,282 @@
+.book-detail-page {
+    max-width: 66rem;
+    margin: 0 auto;
+    padding: 2.5rem 0 4rem;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    color: #245641;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.eyebrow {
+    margin: 0;
+    color: #547467;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+}
+
+.book-detail-page > h1 {
+    margin: 0.35rem 0 1.5rem;
+    color: #173b34;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+}
+
+.book-header {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: 2rem;
+    align-items: end;
+    margin-bottom: 1.5rem;
+    padding: 2rem;
+    border-radius: 1rem;
+    background: linear-gradient(135deg, #173b34, #2d6654);
+    color: #fff;
+}
+
+.book-cover,
+.cover-placeholder {
+    width: 12rem;
+    height: 17.5rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.25);
+}
+
+.book-cover {
+    object-fit: cover;
+}
+
+.cover-placeholder {
+    display: grid;
+    place-items: center;
+    background: #dce8df;
+    color: #315a49;
+    font-family: Georgia, serif;
+    font-size: 2.5rem;
+}
+
+.book-heading h2 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1.05;
+}
+
+.author {
+    margin: 0.65rem 0 1.5rem;
+    color: #dbe9e2;
+    font-size: 1.1rem;
+}
+
+.book-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(8rem, 1fr));
+    gap: 0.75rem 1.5rem;
+}
+
+.book-meta span,
+.progress-label {
+    display: grid;
+    gap: 0.2rem;
+}
+
+.book-meta span {
+    color: #edf5f1;
+    font-size: 0.88rem;
+}
+
+.book-meta strong,
+.progress-label span {
+    color: #adcaba;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.summary-card,
+.current-tracking,
+.edit-card {
+    border: 1px solid #e1e7e1;
+    border-radius: 0.85rem;
+    background: #fff;
+}
+
+.summary-card {
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+}
+
+.summary-card h2,
+.current-tracking h2,
+.edit-card h2 {
+    margin: 0.25rem 0 0.75rem;
+    color: #173b34;
+    font-family: Georgia, serif;
+}
+
+.summary-card p {
+    margin: 0;
+    color: #53635b;
+    line-height: 1.7;
+}
+
+.tracking-grid {
+    display: grid;
+    grid-template-columns: minmax(14rem, 0.75fr) minmax(20rem, 1.25fr);
+    gap: 1.5rem;
+}
+
+.current-tracking,
+.edit-card {
+    padding: 1.5rem;
+}
+
+.progress-block {
+    margin: 1.25rem 0;
+}
+
+.progress-label {
+    grid-template-columns: 1fr auto;
+    margin-bottom: 0.55rem;
+}
+
+.progress-label strong {
+    color: #315a49;
+    font-size: 0.85rem;
+}
+
+.progress-track {
+    height: 0.55rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #dde5df;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: #e0b96e;
+}
+
+.rating {
+    color: #63716a;
+}
+
+.rating strong {
+    color: #173b34;
+}
+
+.review-preview {
+    margin-top: 1rem;
+    padding: 1rem;
+    border-left: 3px solid #b4cabd;
+    background: #f5f7f3;
+}
+
+.review-preview p {
+    margin: 0.45rem 0 0;
+    color: #53635b;
+    line-height: 1.55;
+}
+
+.edit-card form {
+    display: grid;
+    gap: 1rem;
+}
+
+.edit-card label {
+    display: grid;
+    gap: 0.45rem;
+    color: #315a49;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.edit-card input,
+.edit-card select,
+.edit-card textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.75rem;
+    border: 1px solid #cbd6cf;
+    border-radius: 0.45rem;
+    background: #fff;
+}
+
+.edit-card textarea {
+    min-height: 7rem;
+    resize: vertical;
+}
+
+.edit-card button {
+    justify-self: start;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: #245641;
+    color: #fff;
+    font-weight: 700;
+}
+
+.edit-card button:disabled {
+    opacity: 0.65;
+}
+
+.save-message,
+.save-error,
+.details-error {
+    margin: 1rem 0 0;
+    padding: 0.75rem;
+    border-radius: 0.45rem;
+}
+
+.save-message {
+    background: #edf4ef;
+    color: #315a49;
+}
+
+.save-error,
+.details-error {
+    background: #fbeeee;
+    color: #9c2c2c;
+}
+
+@media (max-width: 700px) {
+    .book-detail-page {
+        padding: 1.5rem 0 3rem;
+    }
+
+    .book-header {
+        grid-template-columns: 7.5rem 1fr;
+        gap: 1rem;
+        padding: 1.25rem;
+    }
+
+    .book-cover,
+    .cover-placeholder {
+        width: 7.5rem;
+        height: 11rem;
+    }
+
+    .book-heading h2 {
+        font-size: 1.65rem;
+    }
+
+    .book-meta,
+    .tracking-grid,
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}

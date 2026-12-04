@@ -88,11 +88,79 @@ h2 {
 .result-card {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 1rem;
     padding: 1rem;
     border: 1px solid #e3e7e1;
     border-radius: 0.75rem;
     background: #fff;
+}
+
+.result-card.is-expanded {
+    border-color: #b7cbbf;
+    box-shadow: 0 0.75rem 2rem rgba(36, 86, 65, 0.08);
+}
+
+.book-card-button {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 18rem;
+    gap: 1rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.book-card-button:hover h2 {
+    color: #245641;
+}
+
+.book-details-preview {
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 1.25rem;
+    border-radius: 0.6rem;
+    background: #f5f7f3;
+}
+
+.book-details-preview h3 {
+    margin: 0 0 0.5rem;
+    color: #173b34;
+    font-family: Georgia, serif;
+}
+
+.book-details-preview p {
+    margin: 0;
+    line-height: 1.65;
+}
+
+.preview-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.preview-meta span {
+    display: grid;
+    gap: 0.2rem;
+    color: #63716a;
+    font-size: 0.85rem;
+}
+
+.preview-meta strong {
+    color: #315a49;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.no-description {
+    color: #63716a;
 }
 
 .result-card img,
@@ -178,7 +246,11 @@ h2 {
 
     .result-card {
         align-items: flex-start;
-        flex-wrap: wrap;
+    }
+
+    .book-card-button {
+        min-width: 100%;
+        align-items: flex-start;
     }
 
     .sign-in-link {

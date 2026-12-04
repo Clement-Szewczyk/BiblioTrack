@@ -33,33 +33,37 @@
         <div class="result-list">
             @foreach (var book in results)
             {
-                <article class="result-card">
-                    @if (book.CoverUrl is not null)
-                    {
-                        <img src="@book.CoverUrl" alt="" />
-                    }
-                    else
-                    {
-                        <div class="cover-placeholder" aria-hidden="true">BT</div>
-                    }
-                    <div class="book-info">
-                        <h2>@book.Title</h2>
-                        <p>@book.Author</p>
-                        <p class="metadata">
-                            @if (book.Publisher is not null)
-                            {
-                                <span>@book.Publisher</span>
-                            }
-                            @if (book.PublicationYear is not null)
-                            {
-                                <span>@book.PublicationYear</span>
-                            }
-                            @if (book.Isbn is not null)
-                            {
-                                <span>ISBN @book.Isbn</span>
-                            }
-                        </p>
-                    </div>
+                <article class="result-card @(selectedBookId == book.GoogleBooksId ? "is-expanded" : "")">
+                    <button class="book-card-button" type="button"
+                            @onclick="() => ToggleDetailsAsync(book)"
+                            aria-expanded="@(selectedBookId == book.GoogleBooksId)">
+                        @if (book.CoverUrl is not null)
+                        {
+                            <img src="@book.CoverUrl" alt="" />
+                        }
+                        else
+                        {
+                            <div class="cover-placeholder" aria-hidden="true">BT</div>
+                        }
+                        <div class="book-info">
+                            <h2>@book.Title</h2>
+                            <p>@book.Author</p>
+                            <p class="metadata">
+                                @if (book.Publisher is not null)
+                                {
+                                    <span>@book.Publisher</span>
+                                }
+                                @if (book.PublicationYear is not null)
+                                {
+                                    <span>@book.PublicationYear</span>
+                                }
+                                @if (book.Isbn is not null)
+                                {
+                                    <span>ISBN @book.Isbn</span>
+                                }
+                            </p>
+                        </div>
+                    </button>
                     <AuthorizeView>
                         <Authorized>
                             <div class="save-action">
@@ -87,6 +91,51 @@
                             <a class="sign-in-link" href="/login">Se connecter pour ajouter</a>
                         </NotAuthorized>
                     </AuthorizeView>
+                    @if (selectedBookId == book.GoogleBooksId)
+                    {
+                        <div class="book-details-preview">
+                            @if (loadingDetails)
+                            {
+                                <p>Chargement des informations…</p>
+                            }
+                            else if (selectedDetails is not null)
+                            {
+                                <div class="preview-meta">
+                                    @if (selectedDetails.Publisher is not null)
+                                    {
+                                        <span><strong>Éditeur</strong>@selectedDetails.Publisher</span>
+                                    }
+                                    @if (selectedDetails.PublicationYear is not null)
+                                    {
+                                        <span><strong>Publication</strong>@selectedDetails.PublicationYear</span>
+                                    }
+                                    @if (selectedDetails.PageCount is not null)
+                                    {
+                                        <span><strong>Pages</strong>@selectedDetails.PageCount</span>
+                                    }
+                                    @if (selectedDetails.Isbn is not null)
+                                    {
+                                        <span><strong>ISBN</strong>@selectedDetails.Isbn</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(selectedDetails.Description))
+                                {
+                                    <section>
+                                        <h3>Résumé</h3>
+                                        <p>@selectedDetails.Description</p>
+                                    </section>
+                                }
+                                else
+                                {
+                                    <p class="no-description">Aucun résumé n’est disponible pour cet ouvrage.</p>
+                                }
+                            }
+                            else if (detailsError is not null)
+                            {
+                                <p class="add-error" role="alert">@detailsError</p>
+                            }
+                        </div>
+                    }
                 </article>
             }
         </div>
@@ -103,6 +152,45 @@
     private bool searching;
     private bool hasSearched;
     private string? errorMessage;
+    private string? selectedBookId;
+    private BookSearchResult? selectedDetails;
+    private bool loadingDetails;
+    private string? detailsError;
+
+    private async Task ToggleDetailsAsync(BookSearchResult book)
+    {
+        if (selectedBookId == book.GoogleBooksId)
+        {
+            selectedBookId = null;
+            selectedDetails = null;
+            detailsError = null;
+            return;
+        }
+
+        selectedBookId = book.GoogleBooksId;
+        selectedDetails = null;
+        detailsError = null;
+        loadingDetails = true;
+
+        try
+        {
+            selectedDetails = await BooksApi.GetGoogleBookDetailsAsync(book.GoogleBooksId);
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "Loading Google Books details failed.");
+            detailsError = "Les informations complémentaires sont momentanément indisponibles.";
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            Logger.LogError(exception, "Google Books returned an invalid response.");
+            detailsError = "La réponse du service Google Books est invalide.";
+        }
+        finally
+        {
+            loadingDetails = false;
+        }
+    }
 
     private async Task SearchAsync()
     {

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using System.Net;
 using BiblioTrack.Contracts;
 
 namespace BiblioTrack.ApiService.Services;
@@ -31,10 +32,16 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
     {
         var apiKey = Environment.GetEnvironmentVariable("GOOGLE_BOOKS_API_KEY")?.Trim();
         var requestUri = $"{ApiEndpoint}/{Uri.EscapeDataString(googleBooksId)}";
+        var parameters = new Dictionary<string, string>
+        {
+            ["hl"] = "fr",
+        };
         if (!string.IsNullOrEmpty(apiKey))
         {
-            requestUri += $"?key={Uri.EscapeDataString(apiKey)}";
+            parameters["key"] = apiKey;
         }
+        requestUri += $"?{string.Join("&", parameters.Select(parameter =>
+            $"{Uri.EscapeDataString(parameter.Key)}={Uri.EscapeDataString(parameter.Value)}"))}";
 
         using var response = await httpClient.GetAsync(requestUri, cancellationToken);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
@@ -58,7 +65,9 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
         {
             ["q"] = filteredQuery,
             ["maxResults"] = "10",
-            ["country"] = "FR"
+            ["country"] = "FR",
+            ["langRestrict"] = "fr",
+            ["hl"] = "fr"
         };
         var apiKey = Environment.GetEnvironmentVariable("GOOGLE_BOOKS_API_KEY")?.Trim();
         if (!string.IsNullOrEmpty(apiKey))
@@ -108,7 +117,8 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
             volume.Publisher,
             publicationYear,
             GetCoverUrl(volume.ImageLinks),
-            volume.PageCount is > 0 ? volume.PageCount : null);
+            volume.PageCount is > 0 ? volume.PageCount : null,
+            IsFrench(volume.Language) ? GetDescription(volume.Description) : null);
     }
 
     private static string? GetCoverUrl(GoogleBookImageLinks? imageLinks)
@@ -136,6 +146,22 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
         return ZoomPattern().Replace(url, "$1zoom=1");
     }
 
+    private static string? GetDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return null;
+        }
+
+        var text = Regex.Replace(description, "<[^>]+>", " ");
+        text = WebUtility.HtmlDecode(text);
+        text = Regex.Replace(text, @"\s+", " ").Trim();
+        return text.Length == 0 ? null : text;
+    }
+
+    private static bool IsFrench(string? language)
+        => language?.StartsWith("fr", StringComparison.OrdinalIgnoreCase) == true;
+
     private sealed record GoogleBooksResponse(
         [property: JsonPropertyName("items")] GoogleBookItem[]? Items);
 
@@ -150,7 +176,9 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
         [property: JsonPropertyName("publishedDate")] string? PublishedDate,
         [property: JsonPropertyName("industryIdentifiers")] GoogleBookIdentifier[]? IndustryIdentifiers,
         [property: JsonPropertyName("imageLinks")] GoogleBookImageLinks? ImageLinks,
-        [property: JsonPropertyName("pageCount")] int? PageCount);
+        [property: JsonPropertyName("pageCount")] int? PageCount,
+        [property: JsonPropertyName("description")] string? Description,
+        [property: JsonPropertyName("language")] string? Language);
 
     private sealed record GoogleBookIdentifier(
         [property: JsonPropertyName("type")] string Type,
