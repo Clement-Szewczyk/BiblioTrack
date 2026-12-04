@@ -36,13 +36,16 @@ namespace BiblioTrack.ApiService.Data.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("BnfArkId")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("CoverUrl")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("GoogleBooksId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTimeOffset>("ImportedAt")
                         .HasColumnType("datetimeoffset");
@@ -66,7 +69,12 @@ namespace BiblioTrack.ApiService.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BnfArkId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[BnfArkId] IS NOT NULL");
+
+                    b.HasIndex("GoogleBooksId")
+                        .IsUnique()
+                        .HasFilter("[GoogleBooksId] IS NOT NULL");
 
                     b.ToTable("Books");
                 });
@@ -129,7 +137,6 @@ namespace BiblioTrack.ApiService.Data.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(320)
                         .HasColumnType("nvarchar(320)");
 

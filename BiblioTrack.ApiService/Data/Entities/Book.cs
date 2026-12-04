@@ -3,7 +3,8 @@ namespace BiblioTrack.ApiService.Data.Entities;
 public sealed class Book
 {
     public int Id { get; set; }
-    public required string BnfArkId { get; set; }
+    public string? BnfArkId { get; set; }
+    public string? GoogleBooksId { get; set; }
     public string? Isbn { get; set; }
     public required string Title { get; set; }
     public required string Author { get; set; }

@@ -17,7 +17,7 @@ public sealed class BiblioTrackDbContext(DbContextOptions<BiblioTrackDbContext> 
         {
             entity.HasKey(user => user.Id);
             entity.Property(user => user.Username).HasMaxLength(100).IsRequired();
-            entity.Property(user => user.Email).HasMaxLength(320).IsRequired();
+            entity.Property(user => user.Email).HasMaxLength(320);
             entity.Property(user => user.Role).HasMaxLength(20).IsRequired();
         });
 
@@ -25,7 +25,9 @@ public sealed class BiblioTrackDbContext(DbContextOptions<BiblioTrackDbContext> 
         {
             entity.HasKey(book => book.Id);
             entity.HasIndex(book => book.BnfArkId).IsUnique();
-            entity.Property(book => book.BnfArkId).HasMaxLength(100).IsRequired();
+            entity.HasIndex(book => book.GoogleBooksId).IsUnique();
+            entity.Property(book => book.BnfArkId).HasMaxLength(100);
+            entity.Property(book => book.GoogleBooksId).HasMaxLength(100);
             entity.Property(book => book.Isbn).HasMaxLength(20);
             entity.Property(book => book.Title).HasMaxLength(500).IsRequired();
             entity.Property(book => book.Author).HasMaxLength(500).IsRequired();

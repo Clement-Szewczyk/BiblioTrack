@@ -9,6 +9,7 @@ builder.AddServiceDefaults();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
+builder.Services.AddValidation();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -18,6 +19,17 @@ builder.Services
         options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
         options.MapInboundClaims = false;
         options.TokenValidationParameters.RoleClaimType = "roles";
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("JwtBearer");
+                logger.LogWarning(context.Exception, "API bearer-token validation failed.");
+                return Task.CompletedTask;
+            }
+        };
     });
 builder.Services.AddAuthorization();
 builder.Services.AddDbContext<BiblioTrackDbContext>(options =>
@@ -45,6 +57,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/", () => TypedResults.Ok(new { name = "BiblioTrack API", status = "ready" }));
 app.MapBookEndpoints();
+app.MapLibraryEndpoints();
 app.MapDefaultEndpoints();
 
 app.Run();

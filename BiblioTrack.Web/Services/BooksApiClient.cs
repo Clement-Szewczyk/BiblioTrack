@@ -1,10 +1,25 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using BiblioTrack.Contracts;
 
 namespace BiblioTrack.Web.Services;
 
 public sealed class BooksApiClient(HttpClient httpClient)
 {
+    public async Task<IReadOnlyList<LibraryBookResponse>> GetLibraryAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Get, "/api/library/books");
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using var response = await httpClient.SendAsync(message, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<List<LibraryBookResponse>>(cancellationToken)
+            ?? throw new JsonException("The API returned an empty library response.");
+    }
+
     public async Task<IReadOnlyList<RecentBookResponse>> GetRecentAsync(CancellationToken cancellationToken = default)
     {
         using var response = await httpClient.GetAsync("/api/books/recent", cancellationToken);
@@ -23,5 +38,22 @@ public sealed class BooksApiClient(HttpClient httpClient)
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<List<BookSearchResult>>(cancellationToken)
             ?? [];
+    }
+
+    public async Task<AddBookToLibraryResponse> AddToLibraryAsync(
+        AddBookToLibraryRequest request,
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/library/books")
+        {
+            Content = JsonContent.Create(request)
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using var response = await httpClient.SendAsync(message, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<AddBookToLibraryResponse>(cancellationToken)
+            ?? throw new JsonException("The API returned an empty library response.");
     }
 }

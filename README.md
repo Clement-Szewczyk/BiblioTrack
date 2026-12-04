@@ -10,9 +10,9 @@ Application web de suivi de lectures basée sur .NET 10, Blazor, ASP.NET Core, E
 - Pages de bibliothèque, collections, détail de livre et administration protégées par authentification et rôle.
 - Keycloak préconfiguré avec rôles `User` et `Admin`, client OIDC public avec PKCE et audience d’API.
 - Modèle EF Core SQL Server avec les cinq entités requises et migration initiale.
-- Tests unitaires du parsing des notices SRU.
+- Ajout des résultats Google Books au catalogue partagé et affichage dans la bibliothèque personnelle.
 
-Les pages privées sont pour le moment des écrans de démarrage : les opérations de suivi, les collections et l’administration des comptes restent à implémenter. L’ajout de résultats Google Books à la bibliothèque n’est pas encore activé dans l’interface.
+Le suivi de lecture (modification des statuts, progression, notes et avis), les collections et l’administration des comptes restent à implémenter.
 
 ## Prérequis
 
@@ -86,7 +86,7 @@ dotnet build BiblioTrack.sln
 dotnet test BiblioTrack.sln
 ```
 
-La recherche Google Books peut aussi être appelée depuis `BiblioTrack.ApiService/BiblioTrack.ApiService.http`. Une clé API peut être fournie via la variable d’environnement facultative `GOOGLE_BOOKS_API_KEY`. L’OpenAPI est exposé en développement sur `/openapi/v1.json`.
+La recherche Google Books et l’ajout authentifié à une bibliothèque peuvent aussi être appelés depuis `BiblioTrack.ApiService/BiblioTrack.ApiService.http`. Une clé API peut être fournie via la variable d’environnement facultative `GOOGLE_BOOKS_API_KEY`. L’OpenAPI est exposé en développement sur `/openapi/v1.json`.
 
 ## Structure
 

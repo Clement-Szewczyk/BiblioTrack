@@ -67,11 +67,15 @@ services:
       ASPNETCORE_URLS: http://+:8080
       Authentication__Authority: http://keycloak:8080/realms/bibliotrack
       Services__apiservice__http__0: http://apiservice:8080
+      DataProtection__KeysPath: /var/dpkeys
     depends_on:
       - apiservice
       - keycloak
     ports:
       - "8083:8080"
+    volumes:
+      - web_data_protection_keys:/var/dpkeys
 
 volumes:
   sql_data:
+  web_data_protection_keys:

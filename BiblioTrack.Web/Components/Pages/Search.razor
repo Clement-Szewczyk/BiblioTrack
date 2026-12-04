@@ -1,5 +1,6 @@
 ﻿@page "/search"
 @rendermode InteractiveServer
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject BooksApiClient BooksApi
 @inject ILogger<Search> Logger
 
@@ -61,7 +62,26 @@
                     </div>
                     <AuthorizeView>
                         <Authorized>
-                            <span class="save-hint">Ajout à la bibliothèque bientôt disponible</span>
+                            <div class="save-action">
+                                @if (addedBookIds.Contains(book.GoogleBooksId))
+                                {
+                                    <span class="save-hint">@(alreadyInLibraryIds.Contains(book.GoogleBooksId)
+                                        ? "Déjà dans votre bibliothèque"
+                                        : "Ajouté à votre bibliothèque")</span>
+                                }
+                                else
+                                {
+                                    <button class="save-button"
+                                            @onclick="() => AddBookAsync(book)"
+                                            disabled="@addingBookIds.Contains(book.GoogleBooksId)">
+                                        @(addingBookIds.Contains(book.GoogleBooksId) ? "Ajout…" : "Ajouter à ma bibliothèque")
+                                    </button>
+                                    @if (addErrorMessages.TryGetValue(book.GoogleBooksId, out var addError))
+                                    {
+                                        <span class="add-error" role="alert">@addError</span>
+                                    }
+                                }
+                            </div>
                         </Authorized>
                         <NotAuthorized>
                             <a class="sign-in-link" href="/login">Se connecter pour ajouter</a>
@@ -76,6 +96,10 @@
 @code {
     private string query = "";
     private IReadOnlyList<BookSearchResult> results = [];
+    private readonly HashSet<string> addingBookIds = [];
+    private readonly HashSet<string> addedBookIds = [];
+    private readonly HashSet<string> alreadyInLibraryIds = [];
+    private readonly Dictionary<string, string> addErrorMessages = [];
     private bool searching;
     private bool hasSearched;
     private string? errorMessage;
@@ -106,6 +130,61 @@
         finally
         {
             searching = false;
+        }
+    }
+
+    private async Task AddBookAsync(BookSearchResult book)
+    {
+        if (!addingBookIds.Add(book.GoogleBooksId))
+        {
+            return;
+        }
+
+        addErrorMessages.Remove(book.GoogleBooksId);
+
+        try
+        {
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var accessToken = authenticationState.User.FindFirst("api_access_token")?.Value;
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                addErrorMessages[book.GoogleBooksId] = "Votre session a expiré. Reconnectez-vous pour ajouter ce livre.";
+                return;
+            }
+
+            var result = await BooksApi.AddToLibraryAsync(
+                new AddBookToLibraryRequest
+                {
+                    GoogleBooksId = book.GoogleBooksId,
+                    Title = book.Title,
+                    Author = book.Author,
+                    Isbn = book.Isbn,
+                    Publisher = book.Publisher,
+                    PublicationYear = book.PublicationYear,
+                    CoverUrl = book.CoverUrl
+                },
+                accessToken);
+            addedBookIds.Add(book.GoogleBooksId);
+            if (result.AlreadyInLibrary)
+            {
+                alreadyInLibraryIds.Add(book.GoogleBooksId);
+            }
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "Adding a Google Books result to the user's library failed.");
+            addErrorMessages[book.GoogleBooksId] = exception.StatusCode == System.Net.HttpStatusCode.Unauthorized
+                ? "Votre session a expiré. Reconnectez-vous pour ajouter ce livre."
+                : "Impossible d’ajouter ce livre pour le moment. Réessayez plus tard.";
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            Logger.LogError(exception, "The library API returned an invalid response.");
+            addErrorMessages[book.GoogleBooksId] = "La réponse du service est invalide. Réessayez plus tard.";
+        }
+        finally
+        {
+            addingBookIds.Remove(book.GoogleBooksId);
         }
     }
 }

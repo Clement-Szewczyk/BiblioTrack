@@ -1,4 +1,5 @@
 @ApiService_HostAddress = http://localhost:5597
+@accessToken = votre-jeton-d-acces
 
 ### État de l’API
 GET {{ApiService_HostAddress}}/
@@ -15,6 +16,26 @@ Accept: application/json
 ### Derniers ouvrages importés
 GET {{ApiService_HostAddress}}/api/books/recent
 Accept: application/json
+
+### Bibliothèque de l’utilisateur connecté
+GET {{ApiService_HostAddress}}/api/library/books
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Ajouter un livre Google Books à la bibliothèque (authentification requise)
+POST {{ApiService_HostAddress}}/api/library/books
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "googleBooksId": "zyTCAlFPjgYC",
+  "title": "Le Petit Prince",
+  "author": "Antoine de Saint-Exupéry",
+  "isbn": "9782070612759",
+  "publisher": "Gallimard",
+  "publicationYear": 1943,
+  "coverUrl": "https://books.google.com/books/content?id=zyTCAlFPjgYC&printsec=frontcover"
+}
 
 ### OpenAPI (disponible en environnement Development)
 GET {{ApiService_HostAddress}}/openapi/v1.json

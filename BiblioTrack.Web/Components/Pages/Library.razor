@@ -1,11 +1,101 @@
 ﻿@page "/library"
 @attribute [Authorize]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject BooksApiClient BooksApi
+@inject ILogger<Library> Logger
 
 <PageTitle>Ma bibliothèque — BiblioTrack</PageTitle>
 
 <section class="private-page">
     <p class="eyebrow">Espace personnel</p>
     <h1>Ma bibliothèque</h1>
-    <p>Votre espace de lecture est prêt. Le suivi des statuts et de la progression sera la prochaine étape du MVP.</p>
-    <a class="primary-link" href="/search">Rechercher un livre</a>
+    @if (loading)
+    {
+        <p>Chargement de votre bibliothèque…</p>
+    }
+    else if (errorMessage is not null)
+    {
+        <p class="library-error" role="alert">@errorMessage</p>
+    }
+    else if (books.Count == 0)
+    {
+        <p>Votre bibliothèque est vide. Ajoutez un livre depuis la recherche.</p>
+        <a class="primary-link" href="/search">Rechercher un livre</a>
+    }
+    else
+    {
+        <p class="library-count">@books.Count livre(s)</p>
+        <div class="library-list">
+            @foreach (var book in books)
+            {
+                <article class="library-book">
+                    @if (book.CoverUrl is not null)
+                    {
+                        <img src="@book.CoverUrl" alt="" />
+                    }
+                    else
+                    {
+                        <div class="cover-placeholder" aria-hidden="true">BT</div>
+                    }
+                    <div class="library-book-info">
+                        <h2>@book.Title</h2>
+                        <p>@book.Author</p>
+                        <span class="reading-status">@GetStatusLabel(book.Status)</span>
+                        @if (book.TotalPages > 0)
+                        {
+                            <p>@book.CurrentPage / @book.TotalPages pages</p>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+        <a class="primary-link" href="/search">Ajouter un livre</a>
+    }
 </section>
+
+@code {
+    private IReadOnlyList<LibraryBookResponse> books = [];
+    private bool loading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var accessToken = authenticationState.User.FindFirst("api_access_token")?.Value;
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                errorMessage = "Votre session ne permet pas de charger la bibliothèque. Reconnectez-vous.";
+                return;
+            }
+
+            books = await BooksApi.GetLibraryAsync(accessToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "Loading the user's library failed.");
+            errorMessage = exception.StatusCode == System.Net.HttpStatusCode.Unauthorized
+                ? "Votre session a expiré. Reconnectez-vous pour consulter votre bibliothèque."
+                : "Impossible de charger votre bibliothèque pour le moment.";
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            Logger.LogError(exception, "The library API returned an invalid response.");
+            errorMessage = "La réponse du service est invalide. Réessayez plus tard.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private static string GetStatusLabel(string status) => status switch
+    {
+        "ToRead" => "À lire",
+        "Reading" => "En cours",
+        "Finished" => "Terminé",
+        "Abandoned" => "Abandonné",
+        _ => status
+    };
+}

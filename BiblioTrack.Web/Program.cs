@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using BiblioTrack.Web;
 using BiblioTrack.Web.Components;
 using BiblioTrack.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,13 +18,34 @@ builder.Services.AddRazorComponents()
 builder.Services.AddOutputCache();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization();
+var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    builder.Services.AddDataProtection()
+        .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+}
+
 builder.Services
     .AddAuthentication(options =>
     {
         options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     })
-    .AddCookie()
+    .AddCookie(options =>
+    {
+        options.Events.OnValidatePrincipal = context =>
+        {
+            var accessToken = context.Properties.GetTokenValue("access_token");
+            if (!string.IsNullOrWhiteSpace(accessToken)
+                && context.Principal?.Identity is ClaimsIdentity identity
+                && !identity.HasClaim(claim => claim.Type == "api_access_token"))
+            {
+                identity.AddClaim(new Claim("api_access_token", accessToken));
+            }
+
+            return Task.CompletedTask;
+        };
+    })
     .AddOpenIdConnect(options =>
     {
         options.Authority = builder.Configuration["Authentication:Authority"];

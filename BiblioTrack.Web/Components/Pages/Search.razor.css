@@ -142,6 +142,31 @@ h2 {
     text-align: right;
 }
 
+.save-action {
+    display: grid;
+    justify-items: end;
+    gap: 0.4rem;
+}
+
+.save-button {
+    padding: 0.65rem 0.85rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: #245641;
+    color: #fff;
+    font-weight: 700;
+}
+
+.save-button:disabled {
+    opacity: 0.65;
+}
+
+.add-error {
+    color: #9c2c2c;
+    font-size: 0.8rem;
+    text-align: right;
+}
+
 @media (max-width: 700px) {
     .search-input-row {
         flex-direction: column;
@@ -156,8 +181,13 @@ h2 {
         flex-wrap: wrap;
     }
 
-    .sign-in-link,
-    .save-hint {
+    .sign-in-link {
         margin-left: 5.5rem;
+    }
+
+    .save-action {
+        width: 100%;
+        margin-left: 5.5rem;
+        justify-items: start;
     }
 }
