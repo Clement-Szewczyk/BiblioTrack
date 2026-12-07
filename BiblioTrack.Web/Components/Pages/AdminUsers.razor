@@ -1,10 +1,123 @@
 ﻿@page "/admin/users"
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
+@inject ApiAccessTokenProvider AccessTokenProvider
+@inject BooksApiClient BooksApi
+@inject ILogger<AdminUsers> Logger
 
 <PageTitle>Administration — BiblioTrack</PageTitle>
 
 <section class="private-page">
     <p class="eyebrow">Administration</p>
     <h1>Gestion des utilisateurs</h1>
-    <p>Cette page est réservée au rôle Admin. Les actions de gestion seront ajoutées dans une prochaine étape.</p>
+    <p>Comptes ayant utilisé BiblioTrack. Un compte désactivé ne peut plus appeler l'API (bibliothèque, collections).</p>
+
+    @if (errorMessage is not null)
+    {
+        <p class="admin-error" role="alert">@errorMessage</p>
+    }
+
+    @if (loading)
+    {
+        <p>Chargement des utilisateurs…</p>
+    }
+    else if (users.Count == 0)
+    {
+        <p>Aucun utilisateur enregistré pour le moment.</p>
+    }
+    else
+    {
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>E-mail</th>
+                    <th>Livres</th>
+                    <th>Inscrit le</th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in users)
+                {
+                    <tr class="@(user.IsActive ? "" : "inactive")">
+                        <td>@user.Username</td>
+                        <td>@(user.Email ?? "—")</td>
+                        <td>@user.BookCount</td>
+                        <td>@user.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                        <td>@(user.IsActive ? "Actif" : "Désactivé")</td>
+                        <td>
+                            <button type="button" disabled="@busy" @onclick="() => ToggleAsync(user)">
+                                @(user.IsActive ? "Désactiver" : "Réactiver")
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 </section>
+
+@code {
+    private List<AdminUserResponse> users = [];
+    private string? errorMessage;
+    private bool loading = true;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RunAsync(async token =>
+        {
+            users = [.. await BooksApi.GetAdminUsersAsync(token)];
+        });
+        loading = false;
+    }
+
+    private Task ToggleAsync(AdminUserResponse user) => RunAsync(async token =>
+    {
+        var updated = await BooksApi.SetUserActiveAsync(user.Id, !user.IsActive, token);
+        var index = users.FindIndex(candidate => candidate.Id == updated.Id);
+        if (index >= 0)
+        {
+            users[index] = updated;
+        }
+    });
+
+    private async Task RunAsync(Func<string, Task> action)
+    {
+        busy = true;
+        errorMessage = null;
+        try
+        {
+            var accessToken = await AccessTokenProvider.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                errorMessage = "Votre session ne permet pas d'accéder à l'administration. Reconnectez-vous.";
+                return;
+            }
+
+            await action(accessToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "An admin API call failed.");
+            errorMessage = exception.StatusCode switch
+            {
+                System.Net.HttpStatusCode.Unauthorized => "Votre session a expiré. Reconnectez-vous.",
+                System.Net.HttpStatusCode.Forbidden => "Cette action est réservée aux administrateurs.",
+                System.Net.HttpStatusCode.BadRequest => "Vous ne pouvez pas désactiver votre propre compte.",
+                _ => "Le service est indisponible pour le moment."
+            };
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            Logger.LogError(exception, "The admin API returned an invalid response.");
+            errorMessage = "La réponse du service est invalide. Réessayez plus tard.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}

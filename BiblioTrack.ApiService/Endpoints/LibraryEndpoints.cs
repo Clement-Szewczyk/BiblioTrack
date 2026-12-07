@@ -136,18 +136,14 @@ public static class LibraryEndpoints
 
     private static Guid? GetUserId(ClaimsPrincipal principal, ILogger logger)
     {
-        var subject = principal.FindFirstValue("sub")
-            ?? principal.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? principal.FindFirstValue("preferred_username")
-            ?? principal.FindFirstValue(ClaimTypes.Name);
-        if (string.IsNullOrWhiteSpace(subject))
+        var userId = principal.GetUserId();
+        if (userId is null)
         {
             logger.LogWarning(
                 "Authenticated API principal has no usable identity claim. Claim types: {ClaimTypes}",
                 string.Join(", ", principal.Claims.Select(claim => claim.Type).Distinct()));
-            return null;
         }
 
-        return UserIdMapper.FromSubject(subject);
+        return userId;
     }
 }

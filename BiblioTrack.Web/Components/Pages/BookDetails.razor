@@ -1,7 +1,7 @@
 @page "/books/{Id:int}"
 @rendermode InteractiveServer
 @attribute [Authorize]
-@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ApiAccessTokenProvider AccessTokenProvider
 @inject BooksApiClient BooksApi
 @inject ILogger<BookDetails> Logger
 
@@ -162,8 +162,7 @@
     {
         try
         {
-            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-            accessToken = authenticationState.User.FindFirst("api_access_token")?.Value;
+            accessToken = await AccessTokenProvider.GetAccessTokenAsync();
             if (string.IsNullOrWhiteSpace(accessToken))
             {
                 errorMessage = "Votre session ne permet pas de consulter ce livre. Reconnectez-vous.";
