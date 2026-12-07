@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\BiblioTrack.ApiService\BiblioTrack.ApiService.csproj" />
+    <ProjectReference Include="..\BiblioTrack.Web\BiblioTrack.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>

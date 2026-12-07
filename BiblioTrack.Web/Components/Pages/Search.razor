@@ -1,6 +1,6 @@
 ﻿@page "/search"
 @rendermode InteractiveServer
-@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ApiAccessTokenProvider AccessTokenProvider
 @inject BooksApiClient BooksApi
 @inject ILogger<Search> Logger
 
@@ -232,8 +232,7 @@
 
         try
         {
-            var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-            var accessToken = authenticationState.User.FindFirst("api_access_token")?.Value;
+            var accessToken = await AccessTokenProvider.GetAccessTokenAsync();
             if (string.IsNullOrWhiteSpace(accessToken))
             {
                 addErrorMessages[book.GoogleBooksId] = "Votre session a expiré. Reconnectez-vous pour ajouter ce livre.";
