@@ -2,17 +2,40 @@
 
 Application web de suivi de lectures basée sur .NET 10, Blazor, ASP.NET Core, EF Core et .NET Aspire.
 
-## Socle actuel
+## Fonctionnalités
 
-- Solution Aspire : `BiblioTrack.AppHost`, `BiblioTrack.ServiceDefaults`, `BiblioTrack.ApiService`, `BiblioTrack.Web` et `BiblioTrack.Contracts`.
-- Page d’accueil avec les derniers livres du catalogue partagé.
-- Recherche publique dans le catalogue Google Books (`GET /api/books/search?query=...`).
-- Pages de bibliothèque, collections, détail de livre et administration protégées par authentification et rôle.
-- Keycloak préconfiguré avec rôles `User` et `Admin`, client OIDC public avec PKCE et audience d’API.
-- Modèle EF Core SQL Server avec les cinq entités requises et migration initiale.
-- Ajout des résultats Google Books au catalogue partagé et affichage dans la bibliothèque personnelle.
+- **Recherche publique** dans Google Books (`GET /api/books/search?query=...`) et page d'accueil avec les derniers livres du catalogue partagé.
+- **Bibliothèque personnelle** (utilisateur connecté) : ajout d'un livre depuis la recherche, suivi du statut, de la progression, de la note et de l'avis.
+- **Collections** (utilisateur connecté) : création d'étagères personnalisées, ajout et retrait de livres de sa bibliothèque, suppression.
+- **Administration** (rôle `Admin`) : liste des comptes, activation et désactivation. Un compte désactivé reçoit `403` sur l'API. Un compte apparaît dans la liste dès sa première utilisation de la bibliothèque ou des collections.
+- **Authentification** : Keycloak préconfiguré (rôles `User` et `Admin`, client OIDC public avec PKCE, audience d'API).
+- **Données** : modèle EF Core SQL Server à cinq entités (`User`, `Book`, `UserBook`, `Collection`, `CollectionBook`) avec migrations.
 
-Le suivi de lecture (modification des statuts, progression, notes et avis), les collections et l’administration des comptes restent à implémenter.
+### Pages et accès
+
+| Page | Accès |
+|---|---|
+| `/`, `/search` | Public |
+| `/library`, `/books/{id}`, `/collections` | Utilisateur authentifié |
+| `/admin/users` | Rôle `Admin` |
+
+### Endpoints REST
+
+| Endpoint | Accès |
+|---|---|
+| `GET /api/books/search`, `GET /api/books/{googleBooksId}`, `GET /api/books/recent` | Public |
+| `GET`, `POST /api/library/books`, `PUT /api/library/books/{id}` | Authentifié |
+| `GET`, `POST /api/collections`, `DELETE /api/collections/{id}`, `POST /api/collections/{id}/books`, `DELETE /api/collections/{id}/books/{userBookId}` | Authentifié |
+| `GET /api/admin/users`, `PUT /api/admin/users/{id}/active` | Rôle `Admin` |
+
+## Intégration continue
+
+Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) restaure, compile et teste la solution à chaque push sur `main` et à chaque pull request. Pour exécuter les mêmes étapes en local :
+
+```bash
+dotnet build BiblioTrack.sln --configuration Release
+dotnet test BiblioTrack.sln --configuration Release
+```
 
 ## Prérequis
 
