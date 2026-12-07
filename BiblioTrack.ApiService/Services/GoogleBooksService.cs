@@ -95,10 +95,25 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
             ?? throw new JsonException("Google Books returned an empty response.");
 
         return result.Items?
+            .Where(item => MatchesLanguage(item.VolumeInfo?.Language, language))
             .Select(MapBook)
             .Where(book => book is not null)
             .Select(book => book!)
             .ToArray() ?? [];
+    }
+
+    private static bool MatchesLanguage(string? volumeLanguage, string? selectedLanguage)
+    {
+        if (string.IsNullOrWhiteSpace(selectedLanguage)
+            || string.Equals(selectedLanguage, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(volumeLanguage)
+            && volumeLanguage.StartsWith(
+                selectedLanguage,
+                StringComparison.OrdinalIgnoreCase);
     }
 
     private static BookSearchResult? MapBook(GoogleBookItem item)

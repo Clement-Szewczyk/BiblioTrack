@@ -18,6 +18,7 @@ public sealed class GoogleBooksServiceTests
                   "volumeInfo": {
                     "title": "Le Petit Prince",
                     "authors": ["Antoine de Saint-Exupéry"],
+                    "language": "fr",
                     "publisher": "Gallimard",
                     "publishedDate": "1943-04-06",
                     "industryIdentifiers": [
@@ -104,14 +105,23 @@ public sealed class GoogleBooksServiceTests
         using var client = CreateClient(request =>
         {
             requestUris.Add(request.RequestUri!);
-            return """{"items":[]}""";
+            return """
+                {
+                  "items": [
+                    { "id": "french", "volumeInfo": { "title": "Le Hobbit", "language": "fr" } },
+                    { "id": "german", "volumeInfo": { "title": "Der Hobbit", "language": "de" } }
+                  ]
+                }
+                """;
         });
         var service = new GoogleBooksService(client);
 
-        await service.SearchAsync("The Hobbit", CancellationToken.None, "en");
+        var results = await service.SearchAsync("The Hobbit", CancellationToken.None, "de");
 
         Assert.All(requestUris, uri =>
-            Assert.Contains("langRestrict=en", uri.Query, StringComparison.Ordinal));
+            Assert.Contains("langRestrict=de", uri.Query, StringComparison.Ordinal));
+        Assert.All(results, result => Assert.Equal("Der Hobbit", result.Title));
+        Assert.Single(results);
     }
 
     [Fact]
