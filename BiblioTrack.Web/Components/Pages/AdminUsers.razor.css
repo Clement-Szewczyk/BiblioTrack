@@ -19,3 +19,47 @@ h1 {
     font-family: Georgia, serif;
     font-size: clamp(2rem, 6vw, 3rem);
 }
+
+.admin-error {
+    color: #9c2c2c;
+}
+
+.admin-table {
+    width: 100%;
+    margin-top: 1.5rem;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 0.6rem 0.5rem;
+    border-bottom: 1px solid #e3e7e1;
+    text-align: left;
+}
+
+.admin-table th {
+    color: #547467;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.admin-table tr.inactive td {
+    color: #8a948e;
+}
+
+button {
+    padding: 0.4rem 0.8rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #245641;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

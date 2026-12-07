@@ -1,5 +1,6 @@
 using BiblioTrack.ApiService.Data;
 using BiblioTrack.ApiService.Endpoints;
+using BiblioTrack.ApiService.Middleware;
 using BiblioTrack.ApiService.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -31,11 +32,13 @@ builder.Services
             }
         };
     });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.Admin, policy => policy.RequireAuthenticatedUser().RequireRole("Admin"));
 builder.Services.AddDbContext<BiblioTrackDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("bibliotrack")));
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
+builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>(client =>
 {
     client.DefaultRequestHeaders.UserAgent.ParseAdd("BiblioTrack/1.0");
@@ -46,6 +49,7 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<ActiveUserMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -60,6 +64,7 @@ app.MapGet("/", () => TypedResults.Ok(new { name = "BiblioTrack API", status = "
 app.MapBookEndpoints();
 app.MapLibraryEndpoints();
 app.MapCollectionEndpoints();
+app.MapAdminEndpoints();
 app.MapDefaultEndpoints();
 
 app.Run();
