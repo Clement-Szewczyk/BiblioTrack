@@ -57,6 +57,7 @@ builder.Services
         options.Scope.Add("openid");
         options.Scope.Add("bibliotrack-api-audience");
         options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.MapInboundClaims = false;
         options.TokenValidationParameters.NameClaimType = "sub";
         options.TokenValidationParameters.RoleClaimType = "roles";
     });
