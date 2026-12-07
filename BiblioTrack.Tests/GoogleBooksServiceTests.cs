@@ -131,6 +131,23 @@ public sealed class GoogleBooksServiceTests
             Assert.DoesNotContain("langRestrict=", uri.Query, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task SearchAsync_RequestsTheSelectedStartIndex()
+    {
+        var requestUris = new ConcurrentBag<Uri>();
+        using var client = CreateClient(request =>
+        {
+            requestUris.Add(request.RequestUri!);
+            return """{"items":[]}""";
+        });
+        var service = new GoogleBooksService(client);
+
+        await service.SearchAsync("The Hobbit", CancellationToken.None, "en", 20);
+
+        Assert.All(requestUris, uri =>
+            Assert.Contains("startIndex=20", uri.Query, StringComparison.Ordinal));
+    }
+
     private static HttpClient CreateClient(Func<HttpRequestMessage, string> responseFactory) =>
         new(new StubHttpMessageHandler(request =>
             new HttpResponseMessage(HttpStatusCode.OK)
