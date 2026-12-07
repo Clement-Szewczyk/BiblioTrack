@@ -131,6 +131,24 @@ public sealed class BooksApiClient(HttpClient httpClient)
             null,
             cancellationToken);
 
+    public async Task<IReadOnlyList<AdminUserResponse>> GetAdminUsersAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync<List<AdminUserResponse>>(
+            HttpMethod.Get, "/api/admin/users", accessToken, null, cancellationToken);
+
+    public async Task<AdminUserResponse> SetUserActiveAsync(
+        Guid userId,
+        bool isActive,
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync<AdminUserResponse>(
+            HttpMethod.Put,
+            $"/api/admin/users/{userId}/active",
+            accessToken,
+            new SetUserActiveRequest { IsActive = isActive },
+            cancellationToken);
+
     private async Task<T> SendAsync<T>(
         HttpMethod method,
         string uri,
