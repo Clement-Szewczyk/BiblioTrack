@@ -1,7 +1,7 @@
 ﻿@page "/collections"
 @rendermode InteractiveServer
 @attribute [Authorize]
-@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ApiAccessTokenProvider AccessTokenProvider
 @inject BooksApiClient BooksApi
 @inject ILogger<Collections> Logger
 
@@ -168,8 +168,7 @@
         errorMessage = null;
         try
         {
-            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-            var accessToken = state.User.FindFirst("api_access_token")?.Value;
+            var accessToken = await AccessTokenProvider.GetAccessTokenAsync();
             if (string.IsNullOrWhiteSpace(accessToken))
             {
                 errorMessage = "Votre session ne permet pas d'accéder aux collections. Reconnectez-vous.";

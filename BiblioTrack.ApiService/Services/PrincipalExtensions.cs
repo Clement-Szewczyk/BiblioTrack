@@ -8,7 +8,9 @@ public static class PrincipalExtensions
     public static Guid? GetUserId(this ClaimsPrincipal principal)
     {
         var subject = principal.FindFirstValue("sub")
-            ?? principal.FindFirstValue(ClaimTypes.NameIdentifier);
+            ?? principal.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? principal.FindFirstValue("preferred_username")
+            ?? principal.FindFirstValue(ClaimTypes.Name);
         return string.IsNullOrWhiteSpace(subject) ? null : UserIdMapper.FromSubject(subject);
     }
 
