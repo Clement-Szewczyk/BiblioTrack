@@ -35,6 +35,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddDbContext<BiblioTrackDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("bibliotrack")));
 builder.Services.AddScoped<IBookService, BookService>();
+builder.Services.AddScoped<ICollectionService, CollectionService>();
 builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>(client =>
 {
     client.DefaultRequestHeaders.UserAgent.ParseAdd("BiblioTrack/1.0");
@@ -58,6 +59,7 @@ if (app.Environment.IsDevelopment())
 app.MapGet("/", () => TypedResults.Ok(new { name = "BiblioTrack API", status = "ready" }));
 app.MapBookEndpoints();
 app.MapLibraryEndpoints();
+app.MapCollectionEndpoints();
 app.MapDefaultEndpoints();
 
 app.Run();

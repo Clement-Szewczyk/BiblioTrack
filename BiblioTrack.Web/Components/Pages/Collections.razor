@@ -1,10 +1,203 @@
 ﻿@page "/collections"
+@rendermode InteractiveServer
 @attribute [Authorize]
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject BooksApiClient BooksApi
+@inject ILogger<Collections> Logger
 
 <PageTitle>Mes collections — BiblioTrack</PageTitle>
 
 <section class="private-page">
     <p class="eyebrow">Organisation</p>
     <h1>Mes collections</h1>
-    <p>Créez des étagères personnalisées pour organiser vos lectures. La gestion des collections sera ajoutée dans une prochaine étape.</p>
+    <p>Créez des étagères personnalisées pour organiser les livres de votre bibliothèque.</p>
+
+    @if (errorMessage is not null)
+    {
+        <p class="collection-error" role="alert">@errorMessage</p>
+    }
+
+    <form class="collection-form" @onsubmit="CreateAsync">
+        <label>
+            Nom
+            <input @bind="newName" @bind:event="oninput" maxlength="100" required />
+        </label>
+        <label>
+            Description (facultatif)
+            <input @bind="newDescription" maxlength="1000" />
+        </label>
+        <button type="submit" disabled="@(busy || string.IsNullOrWhiteSpace(newName))">Créer la collection</button>
+    </form>
+
+    @if (loading)
+    {
+        <p>Chargement de vos collections…</p>
+    }
+    else if (collections.Count == 0)
+    {
+        <p>Vous n'avez pas encore de collection.</p>
+    }
+    else
+    {
+        @foreach (var collection in collections)
+        {
+            var available = library
+                .Where(book => collection.Books.All(inCollection => inCollection.UserBookId != book.UserBookId))
+                .ToList();
+
+            <article class="collection">
+                <header>
+                    <div>
+                        <h2>@collection.Name</h2>
+                        @if (collection.Description is not null)
+                        {
+                            <p class="collection-description">@collection.Description</p>
+                        }
+                    </div>
+                    <button type="button" class="danger" disabled="@busy" @onclick="() => DeleteAsync(collection.Id)">Supprimer</button>
+                </header>
+
+                @if (collection.Books.Count == 0)
+                {
+                    <p class="collection-empty">Aucun livre dans cette collection.</p>
+                }
+                else
+                {
+                    <ul class="collection-books">
+                        @foreach (var book in collection.Books)
+                        {
+                            <li>
+                                <a href="/books/@book.UserBookId">@book.Title</a>
+                                <span class="author">@book.Author</span>
+                                <button type="button" class="link" disabled="@busy" @onclick="() => RemoveBookAsync(collection.Id, book.UserBookId)">Retirer</button>
+                            </li>
+                        }
+                    </ul>
+                }
+
+                @if (available.Count > 0)
+                {
+                    <div class="add-book">
+                        <select aria-label="Livre à ajouter à @collection.Name" @onchange="e => SelectBook(collection.Id, e)">
+                            <option value="">Ajouter un livre…</option>
+                            @foreach (var book in available)
+                            {
+                                <option value="@book.UserBookId">@book.Title</option>
+                            }
+                        </select>
+                        <button type="button" disabled="@(busy || !selectedBooks.ContainsKey(collection.Id))" @onclick="() => AddBookAsync(collection.Id)">Ajouter</button>
+                    </div>
+                }
+            </article>
+        }
+    }
 </section>
+
+@code {
+    private IReadOnlyList<CollectionResponse> collections = [];
+    private IReadOnlyList<LibraryBookResponse> library = [];
+    private readonly Dictionary<int, int> selectedBooks = [];
+    private string newName = "";
+    private string newDescription = "";
+    private string? errorMessage;
+    private bool loading = true;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RunAsync(async token =>
+        {
+            collections = await BooksApi.GetCollectionsAsync(token);
+            library = await BooksApi.GetLibraryAsync(token);
+        });
+        loading = false;
+    }
+
+    private Task CreateAsync() => RunAsync(async token =>
+    {
+        await BooksApi.CreateCollectionAsync(
+            new CreateCollectionRequest
+            {
+                Name = newName.Trim(),
+                Description = string.IsNullOrWhiteSpace(newDescription) ? null : newDescription.Trim()
+            },
+            token);
+        newName = "";
+        newDescription = "";
+        collections = await BooksApi.GetCollectionsAsync(token);
+    });
+
+    private Task DeleteAsync(int collectionId) => RunAsync(async token =>
+    {
+        await BooksApi.DeleteCollectionAsync(collectionId, token);
+        collections = await BooksApi.GetCollectionsAsync(token);
+    });
+
+    private Task AddBookAsync(int collectionId) => RunAsync(async token =>
+    {
+        if (!selectedBooks.Remove(collectionId, out var userBookId))
+        {
+            return;
+        }
+
+        await BooksApi.AddBookToCollectionAsync(collectionId, userBookId, token);
+        collections = await BooksApi.GetCollectionsAsync(token);
+    });
+
+    private Task RemoveBookAsync(int collectionId, int userBookId) => RunAsync(async token =>
+    {
+        await BooksApi.RemoveBookFromCollectionAsync(collectionId, userBookId, token);
+        collections = await BooksApi.GetCollectionsAsync(token);
+    });
+
+    private void SelectBook(int collectionId, ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var userBookId))
+        {
+            selectedBooks[collectionId] = userBookId;
+        }
+        else
+        {
+            selectedBooks.Remove(collectionId);
+        }
+    }
+
+    private async Task RunAsync(Func<string, Task> action)
+    {
+        busy = true;
+        errorMessage = null;
+        try
+        {
+            var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var accessToken = state.User.FindFirst("api_access_token")?.Value;
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                errorMessage = "Votre session ne permet pas d'accéder aux collections. Reconnectez-vous.";
+                return;
+            }
+
+            await action(accessToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "A collections API call failed.");
+            errorMessage = exception.StatusCode switch
+            {
+                System.Net.HttpStatusCode.Unauthorized => "Votre session a expiré. Reconnectez-vous.",
+                System.Net.HttpStatusCode.Forbidden => "Votre compte n'est pas autorisé à effectuer cette action.",
+                System.Net.HttpStatusCode.Conflict => "Ce nom de collection ou ce livre existe déjà.",
+                System.Net.HttpStatusCode.BadRequest => "Les données saisies sont invalides.",
+                _ => "Le service est indisponible pour le moment."
+            };
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            Logger.LogError(exception, "The collections API returned an invalid response.");
+            errorMessage = "La réponse du service est invalide. Réessayez plus tard.";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
