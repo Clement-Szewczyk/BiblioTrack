@@ -7,6 +7,9 @@
             <Authorized>
                 <NavLink href="/library">Ma bibliothèque</NavLink>
                 <NavLink href="/collections">Mes collections</NavLink>
+                <AuthorizeView Roles="Admin" Context="adminContext">
+                    <NavLink href="/admin/users">Administration</NavLink>
+                </AuthorizeView>
             </Authorized>
             <NotAuthorized>
                 <a href="/login">Se connecter</a>

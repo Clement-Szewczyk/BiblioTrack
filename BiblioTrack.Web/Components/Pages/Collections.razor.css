@@ -19,3 +19,117 @@ h1 {
     font-family: Georgia, serif;
     font-size: clamp(2rem, 6vw, 3rem);
 }
+
+.collection-error {
+    color: #9c2c2c;
+}
+
+.collection-form {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border: 1px solid #e3e7e1;
+    border-radius: 0.75rem;
+}
+
+.collection-form label {
+    display: grid;
+    gap: 0.25rem;
+    color: #315a49;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.collection-form input,
+.add-book select {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #c9d3cc;
+    border-radius: 0.5rem;
+    font: inherit;
+}
+
+button {
+    padding: 0.6rem 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: #245641;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+button.danger {
+    background: #9c2c2c;
+}
+
+button.link {
+    padding: 0;
+    background: transparent;
+    color: #9c2c2c;
+    font-weight: 400;
+    text-decoration: underline;
+}
+
+.collection {
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 1px solid #e3e7e1;
+    border-radius: 0.75rem;
+}
+
+.collection header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.collection h2 {
+    margin: 0;
+    color: #173b34;
+    font-family: Georgia, serif;
+    font-size: 1.25rem;
+}
+
+.collection-description,
+.collection-empty,
+.author {
+    color: #63716a;
+    font-size: 0.9rem;
+}
+
+.collection-books {
+    margin: 0.75rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.collection-books li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+}
+
+.collection-books a {
+    color: #173b34;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.add-book {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.add-book select {
+    flex: 1;
+    min-width: 0;
+}

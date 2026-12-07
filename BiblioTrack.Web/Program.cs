@@ -36,11 +36,12 @@ builder.Services
         options.Events.OnValidatePrincipal = context =>
         {
             var accessToken = context.Properties.GetTokenValue("access_token");
-            if (!string.IsNullOrWhiteSpace(accessToken)
-                && context.Principal?.Identity is ClaimsIdentity identity
-                && !identity.HasClaim(claim => claim.Type == "api_access_token"))
+            if (context.Principal?.Identity is ClaimsIdentity identity)
             {
-                identity.AddClaim(new Claim("api_access_token", accessToken));
+                var shouldRenew = SetClaim(identity, "api_access_token", accessToken)
+                    | SetClaim(identity, "api_refresh_token", context.Properties.GetTokenValue("refresh_token"))
+                    | SetClaim(identity, "api_access_token_expires_at", context.Properties.GetTokenValue("expires_at"));
+                context.ShouldRenew = shouldRenew;
             }
 
             return Task.CompletedTask;
@@ -57,10 +58,12 @@ builder.Services
         options.Scope.Add("openid");
         options.Scope.Add("bibliotrack-api-audience");
         options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.MapInboundClaims = false;
         options.TokenValidationParameters.NameClaimType = "sub";
         options.TokenValidationParameters.RoleClaimType = "roles";
     });
 
+builder.Services.AddScoped<ApiAccessTokenProvider>();
 builder.Services.AddHttpClient<BooksApiClient>(client => client.BaseAddress = new("http://apiservice"));
 
 var app = builder.Build();
@@ -96,3 +99,25 @@ app.MapRazorComponents<App>()
 app.MapDefaultEndpoints();
 
 app.Run();
+
+static bool SetClaim(ClaimsIdentity identity, string claimType, string? value)
+{
+    var claims = identity.FindAll(claimType).ToList();
+    if ((claims.Count == 0 && string.IsNullOrWhiteSpace(value))
+        || (claims.Count == 1 && claims[0].Value == value))
+    {
+        return false;
+    }
+
+    foreach (var claim in claims)
+    {
+        identity.RemoveClaim(claim);
+    }
+
+    if (!string.IsNullOrWhiteSpace(value))
+    {
+        identity.AddClaim(new Claim(claimType, value));
+    }
+
+    return true;
+}

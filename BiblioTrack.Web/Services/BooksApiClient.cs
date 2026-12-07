@@ -90,4 +90,116 @@ public sealed class BooksApiClient(HttpClient httpClient)
         return await response.Content.ReadFromJsonAsync<LibraryBookResponse>(cancellationToken)
             ?? throw new JsonException("The API returned an empty library book response.");
     }
+
+    public async Task<IReadOnlyList<CollectionResponse>> GetCollectionsAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync<List<CollectionResponse>>(
+            HttpMethod.Get, "/api/collections", accessToken, null, cancellationToken);
+
+    public async Task<CollectionResponse> CreateCollectionAsync(
+        CreateCollectionRequest request,
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync<CollectionResponse>(
+            HttpMethod.Post, "/api/collections", accessToken, request, cancellationToken);
+
+    public async Task DeleteCollectionAsync(
+        int collectionId,
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync(
+            HttpMethod.Delete, $"/api/collections/{collectionId}", accessToken, null, cancellationToken);
+
+    public async Task AddBookToCollectionAsync(
+        int collectionId,
+        int userBookId,
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync(
+            HttpMethod.Post,
+            $"/api/collections/{collectionId}/books",
+            accessToken,
+            new AddBookToCollectionRequest { UserBookId = userBookId },
+            cancellationToken);
+
+    public async Task RemoveBookFromCollectionAsync(
+        int collectionId,
+        int userBookId,
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync(
+            HttpMethod.Delete,
+            $"/api/collections/{collectionId}/books/{userBookId}",
+            accessToken,
+            null,
+            cancellationToken);
+
+    public async Task<IReadOnlyList<AdminUserResponse>> GetAdminUsersAsync(
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync<List<AdminUserResponse>>(
+            HttpMethod.Get, "/api/admin/users", accessToken, null, cancellationToken);
+
+    public async Task<AdminUserResponse> SetUserActiveAsync(
+        Guid userId,
+        bool isActive,
+        string accessToken,
+        CancellationToken cancellationToken = default) =>
+        await SendAsync<AdminUserResponse>(
+            HttpMethod.Put,
+            $"/api/admin/users/{userId}/active",
+            accessToken,
+            new SetUserActiveRequest { IsActive = isActive },
+            cancellationToken);
+
+    private async Task<T> SendAsync<T>(
+        HttpMethod method,
+        string uri,
+        string accessToken,
+        object? body,
+        CancellationToken cancellationToken)
+    {
+        using var response = await SendCoreAsync(method, uri, accessToken, body, cancellationToken);
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
+            ?? throw new JsonException($"The API returned an empty response for {uri}.");
+    }
+
+    private async Task SendAsync(
+        HttpMethod method,
+        string uri,
+        string accessToken,
+        object? body,
+        CancellationToken cancellationToken)
+    {
+        using var response = await SendCoreAsync(method, uri, accessToken, body, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendCoreAsync(
+        HttpMethod method,
+        string uri,
+        string accessToken,
+        object? body,
+        CancellationToken cancellationToken)
+    {
+        using var message = new HttpRequestMessage(method, uri);
+        if (body is not null)
+        {
+            message.Content = JsonContent.Create(body);
+        }
+
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var response = await httpClient.SendAsync(message, cancellationToken);
+        try
+        {
+            response.EnsureSuccessStatusCode();
+            return response;
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+    }
 }

@@ -2,17 +2,40 @@
 
 Application web de suivi de lectures basée sur .NET 10, Blazor, ASP.NET Core, EF Core et .NET Aspire.
 
-## Socle actuel
+## Fonctionnalités
 
-- Solution Aspire : `BiblioTrack.AppHost`, `BiblioTrack.ServiceDefaults`, `BiblioTrack.ApiService`, `BiblioTrack.Web` et `BiblioTrack.Contracts`.
-- Page d’accueil avec les derniers livres du catalogue partagé.
-- Recherche publique dans le catalogue Google Books (`GET /api/books/search?query=...`).
-- Pages de bibliothèque, collections, détail de livre et administration protégées par authentification et rôle.
-- Keycloak préconfiguré avec rôles `User` et `Admin`, client OIDC public avec PKCE et audience d’API.
-- Modèle EF Core SQL Server avec les cinq entités requises et migration initiale.
-- Ajout des résultats Google Books au catalogue partagé et affichage dans la bibliothèque personnelle.
+- **Recherche publique** dans Google Books (`GET /api/books/search?query=...`) et page d'accueil avec les derniers livres du catalogue partagé.
+- **Bibliothèque personnelle** (utilisateur connecté) : ajout d'un livre depuis la recherche, suivi du statut, de la progression, de la note et de l'avis.
+- **Collections** (utilisateur connecté) : création d'étagères personnalisées, ajout et retrait de livres de sa bibliothèque, suppression.
+- **Administration** (rôle `Admin`) : liste des comptes, activation et désactivation. Un compte désactivé reçoit `403` sur l'API. Un compte apparaît dans la liste dès sa première utilisation de la bibliothèque ou des collections.
+- **Authentification** : Keycloak préconfiguré (rôles `User` et `Admin`, client OIDC public avec PKCE, audience d'API).
+- **Données** : modèle EF Core SQL Server à cinq entités (`User`, `Book`, `UserBook`, `Collection`, `CollectionBook`) avec migrations.
 
-Le suivi de lecture (modification des statuts, progression, notes et avis), les collections et l’administration des comptes restent à implémenter.
+### Pages et accès
+
+| Page | Accès |
+|---|---|
+| `/`, `/search` | Public |
+| `/library`, `/books/{id}`, `/collections` | Utilisateur authentifié |
+| `/admin/users` | Rôle `Admin` |
+
+### Endpoints REST
+
+| Endpoint | Accès |
+|---|---|
+| `GET /api/books/search`, `GET /api/books/{googleBooksId}`, `GET /api/books/recent` | Public |
+| `GET`, `POST /api/library/books`, `PUT /api/library/books/{id}` | Authentifié |
+| `GET`, `POST /api/collections`, `DELETE /api/collections/{id}`, `POST /api/collections/{id}/books`, `DELETE /api/collections/{id}/books/{userBookId}` | Authentifié |
+| `GET /api/admin/users`, `PUT /api/admin/users/{id}/active` | Rôle `Admin` |
+
+## Intégration continue
+
+Le workflow GitHub Actions [`.github/workflows/ci.yml`](.github/workflows/ci.yml) restaure, compile et teste la solution à chaque push sur `main` et à chaque pull request. Pour exécuter les mêmes étapes en local :
+
+```bash
+dotnet build BiblioTrack.sln --configuration Release
+dotnet test BiblioTrack.sln --configuration Release
+```
 
 ## Prérequis
 
@@ -42,7 +65,7 @@ Dans l’application, cliquez sur **Se connecter** (ou ouvrez directement <http:
 
 Pour créer un compte, choisissez **S’inscrire** sur la page de connexion Keycloak. Les nouveaux comptes reçoivent automatiquement le rôle `User`. Le compte `admin` configuré ci-dessus sert à administrer Keycloak : ce n’est pas un compte utilisateur BiblioTrack.
 
-Pour accorder les droits d’administration à un utilisateur BiblioTrack, connectez-vous à la console Keycloak sur <http://localhost:8081/admin/> avec le compte `admin`, ouvrez le realm `bibliotrack`, puis choisissez **Users** > l’utilisateur > **Role mapping** > **Assign role** et attribuez le rôle de realm `Admin`. Cet utilisateur pourra alors accéder à la page d’administration de BiblioTrack.
+Pour accorder les droits d’administration à un utilisateur BiblioTrack, connectez-vous à la console Keycloak sur <http://localhost:8081/admin/> avec le compte `admin`, ouvrez le realm `bibliotrack`, puis choisissez **Users** > l’utilisateur > **Role mapping** > **Assign role** et attribuez le rôle de realm `Admin`. Déconnectez ensuite cet utilisateur de BiblioTrack et reconnectez-le pour renouveler les rôles de sa session.
 
 Si la connexion échoue avec `AuthenticationFailureException: Correlation failed` au retour de Keycloak, le navigateur n’a probablement pas renvoyé le cookie temporaire créé au début de la connexion. Avec Docker Compose, ouvrez toujours l’application à l’adresse <http://localhost:8083> et gardez cette même adresse pendant toute la connexion ; ne passez pas de `localhost` à `127.0.0.1` ni à un autre port. Avec Aspire, utilisez l’adresse de l’application affichée dans le dashboard. Essayez ensuite une fenêtre privée, ou supprimez les cookies du site local puis recommencez depuis **Se connecter**. Ne redémarrez pas l’application pendant la redirection vers Keycloak.
 
