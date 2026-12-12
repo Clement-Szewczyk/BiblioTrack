@@ -57,17 +57,17 @@ Démarrer les services :
 docker compose up --build
 ```
 
-L’application est accessible sur <http://localhost:8083>, Keycloak sur <http://localhost:8081> et l’API sur <http://localhost:8082>. Le compte administrateur Keycloak est `admin` ; son mot de passe est celui de `KEYCLOAK_ADMIN_PASSWORD` dans `.env`. Les données SQL sont conservées dans le volume `sql_data`. En environnement de développement, l’API applique les migrations au démarrage.
+L’application est accessible sur <http://localhost:6002>, Keycloak sur <http://localhost:6003> et l’API sur <http://localhost:6001>. Ces ports, ainsi que l’URL publique de Keycloak, sont configurables dans `.env` (`WEB_PORT`, `KEYCLOAK_PORT`, `KEYCLOAK_URL` et `API_PORT`). Le compte administrateur Keycloak est `admin` ; son mot de passe est celui de `KEYCLOAK_ADMIN_PASSWORD` dans `.env`. Les données SQL sont conservées dans le volume `sql_data`. En environnement de développement, l’API applique les migrations au démarrage.
 
 ### Se connecter à BiblioTrack
 
-Dans l’application, cliquez sur **Se connecter** (ou ouvrez directement <http://localhost:8083/login>). Vous serez redirigé vers Keycloak, puis renvoyé vers BiblioTrack après connexion.
+Dans l’application, cliquez sur **Se connecter** (ou ouvrez directement <http://localhost:6002/login>). Vous serez redirigé vers Keycloak, puis renvoyé vers BiblioTrack après connexion.
 
 Pour créer un compte, choisissez **S’inscrire** sur la page de connexion Keycloak. Les nouveaux comptes reçoivent automatiquement le rôle `User`. Le compte `admin` configuré ci-dessus sert à administrer Keycloak : ce n’est pas un compte utilisateur BiblioTrack.
 
-Pour accorder les droits d’administration à un utilisateur BiblioTrack, connectez-vous à la console Keycloak sur <http://localhost:8081/admin/> avec le compte `admin`, ouvrez le realm `bibliotrack`, puis choisissez **Users** > l’utilisateur > **Role mapping** > **Assign role** et attribuez le rôle de realm `Admin`. Déconnectez ensuite cet utilisateur de BiblioTrack et reconnectez-le pour renouveler les rôles de sa session.
+Pour accorder les droits d’administration à un utilisateur BiblioTrack, connectez-vous à la console Keycloak sur <http://localhost:6003/admin/> avec le compte `admin`, ouvrez le realm `bibliotrack`, puis choisissez **Users** > l’utilisateur > **Role mapping** > **Assign role** et attribuez le rôle de realm `Admin`. Déconnectez ensuite cet utilisateur de BiblioTrack et reconnectez-le pour renouveler les rôles de sa session.
 
-Si la connexion échoue avec `AuthenticationFailureException: Correlation failed` au retour de Keycloak, le navigateur n’a probablement pas renvoyé le cookie temporaire créé au début de la connexion. Avec Docker Compose, ouvrez toujours l’application à l’adresse <http://localhost:8083> et gardez cette même adresse pendant toute la connexion ; ne passez pas de `localhost` à `127.0.0.1` ni à un autre port. Avec Aspire, utilisez l’adresse de l’application affichée dans le dashboard. Essayez ensuite une fenêtre privée, ou supprimez les cookies du site local puis recommencez depuis **Se connecter**. Ne redémarrez pas l’application pendant la redirection vers Keycloak.
+Si la connexion échoue avec `AuthenticationFailureException: Correlation failed` au retour de Keycloak, le navigateur n’a probablement pas renvoyé le cookie temporaire créé au début de la connexion. Avec Docker Compose, ouvrez toujours l’application à l’adresse <http://localhost:6002> et gardez cette même adresse pendant toute la connexion ; ne passez pas de `localhost` à `127.0.0.1` ni à un autre port. Avec Aspire, utilisez l’adresse de l’application affichée dans le dashboard. Essayez ensuite une fenêtre privée, ou supprimez les cookies du site local puis recommencez depuis **Se connecter**. Ne redémarrez pas l’application pendant la redirection vers Keycloak.
 
 Pour arrêter les services sans supprimer les données :
 
