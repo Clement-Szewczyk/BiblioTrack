@@ -57,7 +57,7 @@ Démarrer les services :
 docker compose up --build
 ```
 
-L’application est accessible sur <http://localhost:6002>, Keycloak sur <http://localhost:6003> et l’API sur <http://localhost:6001>. Ces ports, ainsi que l’URL publique de Keycloak, sont configurables dans `.env` (`WEB_PORT`, `KEYCLOAK_PORT`, `KEYCLOAK_URL` et `API_PORT`). Le compte administrateur Keycloak est `admin` ; son mot de passe est celui de `KEYCLOAK_ADMIN_PASSWORD` dans `.env`. Les données SQL sont conservées dans le volume `sql_data`. En environnement de développement, l’API applique les migrations au démarrage.
+L’application est accessible sur <http://localhost:6002>, Keycloak sur <http://localhost:6003> et l’API sur <http://localhost:6001>. Ces ports ne sont publiés que sur l’interface locale (`127.0.0.1`), et leurs numéros ainsi que l’URL publique de Keycloak sont configurables dans `.env` (`WEB_PORT`, `KEYCLOAK_PORT`, `KEYCLOAK_URL` et `API_PORT`). Le compte administrateur Keycloak est `admin` ; son mot de passe est celui de `KEYCLOAK_ADMIN_PASSWORD` dans `.env`. Les données SQL sont conservées dans le volume `sql_data`. En environnement de développement, l’API applique les migrations au démarrage.
 
 ### Se connecter à BiblioTrack
 
