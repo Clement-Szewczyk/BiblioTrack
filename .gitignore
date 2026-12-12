@@ -11,6 +11,7 @@
 .env.*
 !.env.example
 
+
 ## IDE and OS
 .idea/
 .vscode/*
