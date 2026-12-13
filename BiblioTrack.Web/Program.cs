@@ -53,6 +53,7 @@ builder.Services
         options.ClientId = "bibliotrack-web";
         options.ResponseType = OpenIdConnectResponseType.Code;
         options.UsePkce = true;
+        options.PushedAuthorizationBehavior = PushedAuthorizationBehavior.Disable;
         options.SaveTokens = true;
         options.Scope.Clear();
         options.Scope.Add("openid");

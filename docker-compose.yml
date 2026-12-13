@@ -1,12 +1,13 @@
 services:
   sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Developer
       MSSQL_SA_PASSWORD: ${SQL_PASSWORD:?Set SQL_PASSWORD in .env}
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - sql_data:/var/opt/mssql
     healthcheck:
@@ -31,14 +32,16 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
+    restart: unless-stopped
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env}
-      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME: ${KEYCLOAK_URL:?Set KEYCLOAK_URL in .env}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:?Set WEB_PUBLIC_URL in .env}
     ports:
-      - "8081:8080"
+      - "127.0.0.1:${KEYCLOAK_PORT:?Set KEYCLOAK_PORT in .env}:8080"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
 
@@ -46,6 +49,7 @@ services:
     build:
       context: .
       dockerfile: BiblioTrack.ApiService/Dockerfile
+    restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
@@ -56,15 +60,17 @@ services:
       sql:
         condition: service_healthy
     ports:
-      - "8082:8080"
+      - "127.0.0.1:${API_PORT:?Set API_PORT in .env}:8080"
 
   webfrontend:
     build:
       context: .
       dockerfile: BiblioTrack.Web/Dockerfile
+    restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Authentication__Authority: http://keycloak:8080/realms/bibliotrack
       Services__apiservice__http__0: http://apiservice:8080
       DataProtection__KeysPath: /var/dpkeys
@@ -72,7 +78,7 @@ services:
       - apiservice
       - keycloak
     ports:
-      - "8083:8080"
+      - "127.0.0.1:${WEB_PORT:?Set WEB_PORT in .env}:8080"
     volumes:
       - web_data_protection_keys:/var/dpkeys
 
