@@ -1,6 +1,7 @@
 {
   "realm": "bibliotrack",
   "enabled": true,
+  "accessTokenLifespan": 3600,
   "displayName": "BiblioTrack",
   "registrationAllowed": true,
   "roles": {
