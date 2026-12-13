@@ -2,6 +2,8 @@
 
 Application web de suivi de lectures basée sur .NET 10, Blazor, ASP.NET Core, EF Core et .NET Aspire.
 
+📄 **Présentation du projet** : [docs/BiblioTrack-pitch.pdf](docs/BiblioTrack_presentation_14122026.pdf)
+
 ## Fonctionnalités
 
 - **Recherche publique** dans Google Books (`GET /api/books/search?query=...`) et page d'accueil avec les derniers livres du catalogue partagé.
