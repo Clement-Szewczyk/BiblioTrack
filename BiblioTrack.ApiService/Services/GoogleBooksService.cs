@@ -15,10 +15,11 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
     public async Task<IReadOnlyList<BookSearchResult>> SearchAsync(
         string query,
         CancellationToken cancellationToken,
-        string? language = "fr")
+        string? language = "fr",
+        int startIndex = 0)
     {
-        var titleResults = SearchFilteredAsync($"intitle:{query}", language, cancellationToken);
-        var authorResults = SearchFilteredAsync($"inauthor:{query}", language, cancellationToken);
+        var titleResults = SearchFilteredAsync($"intitle:{query}", language, startIndex, cancellationToken);
+        var authorResults = SearchFilteredAsync($"inauthor:{query}", language, startIndex, cancellationToken);
         var results = await Task.WhenAll(titleResults, authorResults);
 
         return results
@@ -61,12 +62,14 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
     private async Task<IReadOnlyList<BookSearchResult>> SearchFilteredAsync(
         string filteredQuery,
         string? language,
+        int startIndex,
         CancellationToken cancellationToken)
     {
         var parameters = new Dictionary<string, string>
         {
             ["q"] = filteredQuery,
             ["maxResults"] = "10",
+            ["startIndex"] = Math.Max(0, startIndex).ToString(CultureInfo.InvariantCulture),
             ["country"] = "FR",
             ["hl"] = "fr"
         };
@@ -92,10 +95,25 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
             ?? throw new JsonException("Google Books returned an empty response.");
 
         return result.Items?
+            .Where(item => MatchesLanguage(item.VolumeInfo?.Language, language))
             .Select(MapBook)
             .Where(book => book is not null)
             .Select(book => book!)
             .ToArray() ?? [];
+    }
+
+    private static bool MatchesLanguage(string? volumeLanguage, string? selectedLanguage)
+    {
+        if (string.IsNullOrWhiteSpace(selectedLanguage)
+            || string.Equals(selectedLanguage, "all", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(volumeLanguage)
+            && volumeLanguage.StartsWith(
+                selectedLanguage,
+                StringComparison.OrdinalIgnoreCase);
     }
 
     private static BookSearchResult? MapBook(GoogleBookItem item)

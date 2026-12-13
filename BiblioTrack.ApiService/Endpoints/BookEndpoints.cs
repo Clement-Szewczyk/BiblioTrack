@@ -15,7 +15,8 @@ public static class BookEndpoints
             string? query,
             IGoogleBooksService catalog,
             CancellationToken cancellationToken,
-            string? language = "fr") =>
+            string? language = "fr",
+            int startIndex = 0) =>
         {
             if (string.IsNullOrWhiteSpace(query))
             {
@@ -27,7 +28,7 @@ public static class BookEndpoints
                 });
             }
 
-            var results = await catalog.SearchAsync(query.Trim(), cancellationToken, language);
+            var results = await catalog.SearchAsync(query.Trim(), cancellationToken, language, startIndex);
             return TypedResults.Ok(results);
         })
             .WithName("SearchGoogleBooks")

@@ -253,6 +253,21 @@ h2 {
     text-align: right;
 }
 
+.load-more-button {
+    display: block;
+    margin: 1.25rem auto 0;
+    padding: 0.75rem 1.1rem;
+    border: 0;
+    border-radius: 0.45rem;
+    background: #245641;
+    color: #fff;
+    font-weight: 700;
+}
+
+.load-more-button:disabled {
+    opacity: 0.65;
+}
+
 @media (max-width: 700px) {
     .search-input-row {
         flex-direction: column;
