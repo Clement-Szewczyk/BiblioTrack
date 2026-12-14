@@ -13,6 +13,67 @@ Application web de suivi de lectures basée sur .NET 10, Blazor, ASP.NET Core, E
 - **Authentification** : Keycloak préconfiguré (rôles `User` et `Admin`, client OIDC public avec PKCE, audience d'API).
 - **Données** : modèle EF Core SQL Server à cinq entités (`User`, `Book`, `UserBook`, `Collection`, `CollectionBook`) avec migrations.
 
+### Schéma de la base de données
+
+```mermaid
+erDiagram
+    USERS ||--o{ USER_BOOKS : "possède dans sa bibliothèque"
+    BOOKS ||--o{ USER_BOOKS : "est référencé par"
+    USERS ||--o{ COLLECTIONS : "crée"
+    COLLECTIONS ||--o{ COLLECTION_BOOKS : "contient"
+    USER_BOOKS ||--o{ COLLECTION_BOOKS : "est rangé dans"
+
+    USERS {
+        Guid Id PK
+        string Username
+        string Email "optionnel"
+        string Role
+        bool IsActive
+        DateTimeOffset CreatedAt
+    }
+
+    BOOKS {
+        int Id PK
+        string BnfArkId "optionnel, unique"
+        string GoogleBooksId "optionnel, unique"
+        string Isbn "optionnel"
+        string Title
+        string Author
+        string Publisher "optionnel"
+        int PublicationYear "optionnel"
+        string CoverUrl "optionnel"
+        DateTimeOffset ImportedAt
+    }
+
+    USER_BOOKS {
+        int Id PK
+        Guid UserId FK
+        int BookId FK
+        string Status
+        int CurrentPage
+        int TotalPages
+        int Rating "optionnel"
+        string Review "optionnel"
+        DateTimeOffset UpdatedAt
+    }
+
+    COLLECTIONS {
+        int Id PK
+        Guid UserId FK
+        string Name
+        string Description "optionnelle"
+        DateTimeOffset CreatedAt
+    }
+
+    COLLECTION_BOOKS {
+        int CollectionId PK, FK
+        int UserBookId PK, FK
+        DateTimeOffset AddedAt
+    }
+```
+
+`Books` est le catalogue partagé. `UserBooks` relie un utilisateur à un livre et stocke ses informations de lecture personnelles (statut, progression, note et avis). Les collections contiennent ces entrées personnelles via `CollectionBooks`. La clé primaire de `CollectionBooks` est composée de `CollectionId` et `UserBookId`.
+
 ### Pages et accès
 
 | Page | Accès |
