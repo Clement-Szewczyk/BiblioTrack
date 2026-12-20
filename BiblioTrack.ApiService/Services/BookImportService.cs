@@ -6,7 +6,8 @@ namespace BiblioTrack.ApiService.Services;
 
 public sealed class BookImportService(
     IGoogleBooksService googleBooks,
-    IBookService books) : IBookImportService
+    IBookService books,
+    ILogger<BookImportService> logger) : IBookImportService
 {
     private const int MaximumRows = 500;
 
@@ -22,6 +23,7 @@ public sealed class BookImportService(
         var alreadyInLibraryCount = 0;
         var notFoundBooks = new List<CsvBookImportIssue>();
         var invalidRows = new List<CsvBookImportIssue>();
+        var failedRows = new List<CsvBookImportIssue>();
         var processedIsbns = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var row in rows)
@@ -52,7 +54,36 @@ public sealed class BookImportService(
                 continue;
             }
 
-            var book = await googleBooks.GetByIsbnAsync(isbn, cancellationToken);
+            BookSearchResult? book;
+            try
+            {
+                book = await googleBooks.GetByIsbnAsync(isbn, cancellationToken);
+            }
+            catch (HttpRequestException exception)
+            {
+                logger.LogWarning(
+                    exception,
+                    "Google Books lookup failed for CSV row {RowNumber}.",
+                    row.RowNumber);
+                failedRows.Add(new CsvBookImportIssue(
+                    row.RowNumber,
+                    isbn,
+                    "La recherche Google Books a échoué. Cette ligne n’a pas été importée et peut être réessayée."));
+                continue;
+            }
+            catch (System.Text.Json.JsonException exception)
+            {
+                logger.LogWarning(
+                    exception,
+                    "Google Books returned an invalid response for CSV row {RowNumber}.",
+                    row.RowNumber);
+                failedRows.Add(new CsvBookImportIssue(
+                    row.RowNumber,
+                    isbn,
+                    "La réponse de Google Books est invalide. Cette ligne n’a pas été importée et peut être réessayée."));
+                continue;
+            }
+
             if (book is null)
             {
                 notFoundBooks.Add(new CsvBookImportIssue(
@@ -93,7 +124,8 @@ public sealed class BookImportService(
             importedCount,
             alreadyInLibraryCount,
             notFoundBooks,
-            invalidRows);
+            invalidRows,
+            failedRows);
     }
 
     private static IReadOnlyList<CsvRow> ReadRows(Stream csvStream)

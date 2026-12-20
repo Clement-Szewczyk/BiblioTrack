@@ -68,6 +68,19 @@
                 </ul>
             </div>
         }
+
+        @if (importResult.FailedRows.Count > 0)
+        {
+            <div class="library-error" role="alert">
+                <p>Certaines recherches ont échoué. Ces lignes n’ont pas été importées et peuvent être réessayées :</p>
+                <ul>
+                    @foreach (var row in importResult.FailedRows)
+                    {
+                        <li>Ligne @row.RowNumber — ISBN @row.Isbn : @row.Message</li>
+                    }
+                </ul>
+            </div>
+        }
     }
 
     <a class="primary-link" href="/library">Retour à ma bibliothèque</a>
@@ -117,9 +130,14 @@
         catch (HttpRequestException exception)
         {
             Logger.LogWarning(exception, "Importing books from CSV failed.");
-            errorMessage = exception.StatusCode == System.Net.HttpStatusCode.Unauthorized
-                ? "Votre session a expiré. Reconnectez-vous pour importer des livres."
-                : "Le fichier CSV n’a pas pu être importé. Vérifiez son format et réessayez.";
+            errorMessage = exception.StatusCode switch
+            {
+                System.Net.HttpStatusCode.Unauthorized =>
+                    "Votre session a expiré. Reconnectez-vous pour importer des livres.",
+                System.Net.HttpStatusCode.BadRequest => exception.Message,
+                _ =>
+                    "Le résultat de l’import n’a pas pu être confirmé. Certains livres ont peut-être déjà été ajoutés. Vérifiez votre bibliothèque avant de réessayer."
+            };
         }
         catch (IOException exception)
         {

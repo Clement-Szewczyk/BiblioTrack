@@ -5,4 +5,5 @@ public sealed record ImportLibraryCsvResponse(
     int ImportedCount,
     int AlreadyInLibraryCount,
     IReadOnlyList<CsvBookImportIssue> NotFoundBooks,
-    IReadOnlyList<CsvBookImportIssue> InvalidRows);
+    IReadOnlyList<CsvBookImportIssue> InvalidRows,
+    IReadOnlyList<CsvBookImportIssue> FailedRows);
