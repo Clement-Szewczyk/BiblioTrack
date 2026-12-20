@@ -37,6 +37,20 @@ Content-Type: application/json
   "coverUrl": "https://books.google.com/books/content?id=zyTCAlFPjgYC&printsec=frontcover"
 }
 
+### Importer des livres depuis un CSV (colonnes « code ISBN » et « titre »)
+POST {{ApiService_HostAddress}}/api/library/books/import
+Authorization: Bearer {{accessToken}}
+Content-Type: multipart/form-data; boundary=BookCsv
+
+--BookCsv
+Content-Disposition: form-data; name="file"; filename="livres.csv"
+Content-Type: text/csv
+
+code ISBN,titre
+9782070612759,Le Petit Prince
+9780000000000,Livre introuvable
+--BookCsv--
+
 ### Modifier le suivi d’un livre de la bibliothèque
 PUT {{ApiService_HostAddress}}/api/library/books/1
 Authorization: Bearer {{accessToken}}

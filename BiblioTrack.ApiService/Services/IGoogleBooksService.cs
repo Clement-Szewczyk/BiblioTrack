@@ -10,4 +10,5 @@ public interface IGoogleBooksService
         string? language = "fr",
         int startIndex = 0);
     Task<BookSearchResult?> GetByIdAsync(string googleBooksId, CancellationToken cancellationToken);
+    Task<BookSearchResult?> GetByIsbnAsync(string isbn, CancellationToken cancellationToken);
 }

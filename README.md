@@ -8,6 +8,7 @@ Application web de suivi de lectures basée sur .NET 10, Blazor, ASP.NET Core, E
 
 - **Recherche publique** dans Google Books (`GET /api/books/search?query=...`) et page d'accueil avec les derniers livres du catalogue partagé.
 - **Bibliothèque personnelle** (utilisateur connecté) : ajout d'un livre depuis la recherche, suivi du statut, de la progression, de la note et de l'avis.
+- **Import CSV** (utilisateur connecté) : ajout en masse à partir des ISBN, avec le résultat détaillé par ligne.
 - **Collections** (utilisateur connecté) : création d'étagères personnalisées, ajout et retrait de livres de sa bibliothèque, suppression.
 - **Administration** (rôle `Admin`) : liste des comptes, activation et désactivation. Un compte désactivé reçoit `403` sur l'API. Un compte apparaît dans la liste dès sa première utilisation de la bibliothèque ou des collections.
 - **Authentification** : Keycloak préconfiguré (rôles `User` et `Admin`, client OIDC public avec PKCE, audience d'API).
@@ -79,7 +80,7 @@ erDiagram
 | Page | Accès |
 |---|---|
 | `/`, `/search` | Public |
-| `/library`, `/books/{id}`, `/collections` | Utilisateur authentifié |
+| `/library`, `/library/import`, `/books/{id}`, `/collections` | Utilisateur authentifié |
 | `/admin/users` | Rôle `Admin` |
 
 ### Endpoints REST
@@ -87,9 +88,15 @@ erDiagram
 | Endpoint | Accès |
 |---|---|
 | `GET /api/books/search`, `GET /api/books/{googleBooksId}`, `GET /api/books/recent` | Public |
-| `GET`, `POST /api/library/books`, `PUT /api/library/books/{id}` | Authentifié |
+| `GET`, `POST /api/library/books`, `POST /api/library/books/import`, `PUT /api/library/books/{id}` | Authentifié |
 | `GET`, `POST /api/collections`, `DELETE /api/collections/{id}`, `POST /api/collections/{id}/books`, `DELETE /api/collections/{id}/books/{userBookId}` | Authentifié |
 | `GET /api/admin/users`, `PUT /api/admin/users/{id}/active` | Rôle `Admin` |
+
+### Importer des livres par CSV
+
+Depuis **Ma bibliothèque**, ouvrez **Importer des livres par CSV** (`/library/import`), puis sélectionnez un fichier CSV contenant les colonnes `code ISBN` et `titre`. Seul l'ISBN sert à rechercher les livres dans Google Books. Le fichier peut contenir jusqu'à 500 livres et faire au maximum 5 Mo. Un [fichier CSV d'exemple](BiblioTrack.Web/wwwroot/books-import-sample.csv) est disponible dans l'application.
+
+Le résultat indique les livres ajoutés, déjà présents, introuvables ou les lignes invalides. Si la recherche Google Books échoue pour une ligne, l'import continue et cette ligne est signalée comme réessayable. En cas d'interruption globale, certains livres peuvent avoir été ajoutés avant l'erreur : vérifiez la bibliothèque avant de relancer l'import.
 
 ## Intégration continue
 

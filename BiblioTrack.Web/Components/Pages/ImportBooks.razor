@@ -1,0 +1,157 @@
+@page "/library/import"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject ApiAccessTokenProvider AccessTokenProvider
+@inject BooksApiClient BooksApi
+@inject ILogger<ImportBooks> Logger
+
+<PageTitle>Importer des livres — BiblioTrack</PageTitle>
+
+<section class="private-page">
+    <p class="eyebrow">Ma bibliothèque</p>
+    <h1>Importer des livres par CSV</h1>
+    <p>
+        Choisissez un fichier CSV avec les colonnes « code ISBN » et « titre ».
+        Seul le code ISBN est utilisé pour rechercher le livre dans Google Books.
+    </p>
+    <p>Les fichiers peuvent contenir jusqu’à 500 livres et faire au maximum 5 Mo.</p>
+    <p>
+        Téléchargez le fichier
+        <a href="/books-import-sample.csv" download="exemple-import-livres.csv">CSV d’exemple</a>,
+        puis remplacez ou complétez les lignes avec vos livres.
+    </p>
+
+    <label>
+        Fichier CSV
+        <InputFile OnChange="ImportAsync" accept=".csv,text/csv" disabled="@importing" />
+    </label>
+
+    @if (importing)
+    {
+        <p role="status">Import des livres en cours…</p>
+    }
+
+    @if (errorMessage is not null)
+    {
+        <p class="library-error" role="alert">@errorMessage</p>
+    }
+
+    @if (importResult is not null)
+    {
+        <p role="status">
+            @importResult.ImportedCount livre(s) ajouté(s).
+            @importResult.AlreadyInLibraryCount livre(s) étaient déjà dans votre bibliothèque.
+        </p>
+
+        @if (importResult.NotFoundBooks.Count > 0)
+        {
+            <div class="library-error" role="alert">
+                <p>Les livres suivants sont introuvables dans Google Books :</p>
+                <ul>
+                    @foreach (var book in importResult.NotFoundBooks)
+                    {
+                        <li>Ligne @book.RowNumber — ISBN @book.Isbn : @book.Message</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (importResult.InvalidRows.Count > 0)
+        {
+            <div class="library-error" role="alert">
+                <p>Certaines lignes n’ont pas pu être importées :</p>
+                <ul>
+                    @foreach (var row in importResult.InvalidRows)
+                    {
+                        <li>Ligne @row.RowNumber — ISBN @row.Isbn : @row.Message</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (importResult.FailedRows.Count > 0)
+        {
+            <div class="library-error" role="alert">
+                <p>Certaines recherches ont échoué. Ces lignes n’ont pas été importées et peuvent être réessayées :</p>
+                <ul>
+                    @foreach (var row in importResult.FailedRows)
+                    {
+                        <li>Ligne @row.RowNumber — ISBN @row.Isbn : @row.Message</li>
+                    }
+                </ul>
+            </div>
+        }
+    }
+
+    <a class="primary-link" href="/library">Retour à ma bibliothèque</a>
+</section>
+
+@code {
+    private const long MaximumCsvFileSize = 5 * 1024 * 1024;
+
+    private bool importing;
+    private string? errorMessage;
+    private ImportLibraryCsvResponse? importResult;
+
+    private async Task ImportAsync(InputFileChangeEventArgs args)
+    {
+        importing = true;
+        errorMessage = null;
+        importResult = null;
+
+        try
+        {
+            var file = args.File;
+            if (!string.Equals(Path.GetExtension(file.Name), ".csv", StringComparison.OrdinalIgnoreCase))
+            {
+                errorMessage = "Sélectionnez un fichier CSV.";
+                return;
+            }
+
+            if (file.Size == 0 || file.Size > MaximumCsvFileSize)
+            {
+                errorMessage = "Le fichier CSV ne peut pas dépasser 5 Mo et ne doit pas être vide.";
+                return;
+            }
+
+            var accessToken = await AccessTokenProvider.GetAccessTokenAsync();
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                errorMessage = "Votre session ne permet pas d’importer des livres. Reconnectez-vous.";
+                return;
+            }
+
+            await using var stream = file.OpenReadStream(MaximumCsvFileSize);
+            importResult = await BooksApi.ImportLibraryCsvAsync(
+                stream,
+                file.Name,
+                accessToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogWarning(exception, "Importing books from CSV failed.");
+            errorMessage = exception.StatusCode switch
+            {
+                System.Net.HttpStatusCode.Unauthorized =>
+                    "Votre session a expiré. Reconnectez-vous pour importer des livres.",
+                System.Net.HttpStatusCode.BadRequest => exception.Message,
+                _ =>
+                    "Le résultat de l’import n’a pas pu être confirmé. Certains livres ont peut-être déjà été ajoutés. Vérifiez votre bibliothèque avant de réessayer."
+            };
+        }
+        catch (IOException exception)
+        {
+            Logger.LogWarning(exception, "Reading the selected CSV file failed.");
+            errorMessage = "Le fichier CSV n’a pas pu être lu.";
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            Logger.LogError(exception, "The CSV import API returned an invalid response.");
+            errorMessage = "La réponse du service est invalide. Réessayez plus tard.";
+        }
+        finally
+        {
+            importing = false;
+        }
+    }
+}

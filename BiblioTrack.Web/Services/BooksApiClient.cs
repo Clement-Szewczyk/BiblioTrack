@@ -74,6 +74,38 @@ public sealed class BooksApiClient(HttpClient httpClient)
             ?? throw new JsonException("The API returned an empty library response.");
     }
 
+    public async Task<ImportLibraryCsvResponse> ImportLibraryCsvAsync(
+        Stream csvStream,
+        string fileName,
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        using var content = new MultipartFormDataContent();
+        var fileContent = new StreamContent(csvStream);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        content.Add(fileContent, "file", fileName);
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/library/books/import")
+        {
+            Content = content
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using var response = await httpClient.SendAsync(message, cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var detail = await ReadBadRequestDetailAsync(response, cancellationToken);
+            throw new HttpRequestException(
+                detail ?? "L’API a renvoyé une erreur pendant l’import.",
+                null,
+                response.StatusCode);
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ImportLibraryCsvResponse>(cancellationToken)
+            ?? throw new JsonException("The API returned an empty CSV import response.");
+    }
+
     public async Task<LibraryBookResponse> UpdateLibraryBookAsync(
         int userBookId,
         UpdateLibraryBookRequest request,
@@ -201,6 +233,35 @@ public sealed class BooksApiClient(HttpClient httpClient)
         {
             response.Dispose();
             throw;
+        }
+    }
+
+    private static async Task<string?> ReadBadRequestDetailAsync(
+        HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        if (response.StatusCode != System.Net.HttpStatusCode.BadRequest)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = await JsonDocument.ParseAsync(
+                await response.Content.ReadAsStreamAsync(cancellationToken),
+                cancellationToken: cancellationToken);
+            if (!document.RootElement.TryGetProperty("detail", out var detail)
+                || detail.ValueKind != JsonValueKind.String)
+            {
+                return null;
+            }
+
+            var message = detail.GetString();
+            return string.IsNullOrWhiteSpace(message) ? null : message;
+        }
+        catch (JsonException)
+        {
+            return null;
         }
     }
 }

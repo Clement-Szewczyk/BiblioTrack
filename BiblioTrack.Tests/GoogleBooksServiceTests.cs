@@ -72,6 +72,73 @@ public sealed class GoogleBooksServiceTests
     }
 
     [Fact]
+    public async Task GetByIsbnAsync_SearchesOnlyByIsbnAndRequiresAnExactIsbnMatch()
+    {
+        var requestUris = new ConcurrentBag<Uri>();
+        using var client = CreateClient(request =>
+        {
+            requestUris.Add(request.RequestUri!);
+            return """
+                {
+                  "items": [
+                    {
+                      "id": "different-isbn",
+                      "volumeInfo": {
+                        "title": "Another book",
+                        "industryIdentifiers": [
+                          { "type": "ISBN_13", "identifier": "9780000000000" }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "matching-isbn",
+                      "volumeInfo": {
+                        "title": "Le Petit Prince",
+                        "industryIdentifiers": [
+                          { "type": "ISBN_13", "identifier": "9782070612759" }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """;
+        });
+        var service = new GoogleBooksService(client);
+
+        var result = await service.GetByIsbnAsync("978-2-07-061275-9", CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("matching-isbn", result.GoogleBooksId);
+        var requestUri = Assert.Single(requestUris);
+        Assert.Contains("q=isbn%3A9782070612759", requestUri.Query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GetByIsbnAsync_ReturnsNullWhenGoogleHasNoExactIsbnMatch()
+    {
+        using var client = CreateClient(_ => """
+            {
+              "items": [
+                {
+                  "id": "different-isbn",
+                  "volumeInfo": {
+                    "title": "Another book",
+                    "industryIdentifiers": [
+                      { "type": "ISBN_13", "identifier": "9780000000000" }
+                    ]
+                  }
+                }
+              ]
+            }
+            """);
+        var service = new GoogleBooksService(client);
+
+        var result = await service.GetByIsbnAsync("9782070612759", CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
     public async Task SearchAsync_SearchesTitlesAndAuthorsInsteadOfIsbn()
     {
         var requestUris = new ConcurrentBag<Uri>();
