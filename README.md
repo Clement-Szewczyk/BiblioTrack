@@ -172,6 +172,12 @@ dotnet build BiblioTrack.sln
 dotnet test BiblioTrack.sln
 ```
 
+Pour vérifier si les packages NuGet utilisés par la solution présentent des vulnérabilités connues, y compris dans les dépendances transitives :
+
+```bash
+dotnet list BiblioTrack.sln package --vulnerable --include-transitive
+```
+
 La recherche Google Books et l’ajout authentifié à une bibliothèque peuvent aussi être appelés depuis `BiblioTrack.ApiService/BiblioTrack.ApiService.http`. Une clé API peut être fournie via la variable d’environnement facultative `GOOGLE_BOOKS_API_KEY`. L’OpenAPI est exposé en développement sur `/openapi/v1.json`.
 
 ## Structure
