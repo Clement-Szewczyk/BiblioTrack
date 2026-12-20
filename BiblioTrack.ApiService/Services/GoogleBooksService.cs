@@ -59,6 +59,40 @@ public sealed partial class GoogleBooksService(HttpClient httpClient) : IGoogleB
         return MapBook(item);
     }
 
+    public async Task<BookSearchResult?> GetByIsbnAsync(
+        string isbn,
+        CancellationToken cancellationToken)
+    {
+        var parameters = new Dictionary<string, string>
+        {
+            ["q"] = $"isbn:{IsbnNormalizer.Normalize(isbn)}",
+            ["maxResults"] = "10",
+            ["country"] = "FR",
+            ["hl"] = "fr"
+        };
+        var apiKey = Environment.GetEnvironmentVariable("GOOGLE_BOOKS_API_KEY")?.Trim();
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            parameters["key"] = apiKey;
+        }
+
+        var requestUri = $"{ApiEndpoint}?{string.Join("&", parameters.Select(parameter =>
+            $"{Uri.EscapeDataString(parameter.Key)}={Uri.EscapeDataString(parameter.Value)}"))}";
+        using var response = await httpClient.GetAsync(requestUri, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var result = await response.Content.ReadFromJsonAsync<GoogleBooksResponse>(
+            cancellationToken: cancellationToken)
+            ?? throw new JsonException("Google Books returned an empty response.");
+
+        return result.Items?
+            .Where(item => item.VolumeInfo?.IndustryIdentifiers?.Any(identifier =>
+                IsbnNormalizer.Normalize(identifier.Identifier)
+                    == IsbnNormalizer.Normalize(isbn)) == true)
+            .Select(MapBook)
+            .FirstOrDefault(book => book is not null);
+    }
+
     private async Task<IReadOnlyList<BookSearchResult>> SearchFilteredAsync(
         string filteredQuery,
         string? language,

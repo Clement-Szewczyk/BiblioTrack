@@ -74,6 +74,29 @@ public sealed class BooksApiClient(HttpClient httpClient)
             ?? throw new JsonException("The API returned an empty library response.");
     }
 
+    public async Task<ImportLibraryCsvResponse> ImportLibraryCsvAsync(
+        Stream csvStream,
+        string fileName,
+        string accessToken,
+        CancellationToken cancellationToken = default)
+    {
+        using var content = new MultipartFormDataContent();
+        var fileContent = new StreamContent(csvStream);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("text/csv");
+        content.Add(fileContent, "file", fileName);
+
+        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/library/books/import")
+        {
+            Content = content
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using var response = await httpClient.SendAsync(message, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ImportLibraryCsvResponse>(cancellationToken)
+            ?? throw new JsonException("The API returned an empty CSV import response.");
+    }
+
     public async Task<LibraryBookResponse> UpdateLibraryBookAsync(
         int userBookId,
         UpdateLibraryBookRequest request,

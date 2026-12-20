@@ -37,6 +37,7 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddDbContext<BiblioTrackDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("bibliotrack")));
 builder.Services.AddScoped<IBookService, BookService>();
+builder.Services.AddScoped<IBookImportService, BookImportService>();
 builder.Services.AddScoped<ICollectionService, CollectionService>();
 builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>(client =>
