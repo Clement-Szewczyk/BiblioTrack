@@ -30,8 +30,20 @@ services:
       retries: 10
       start_period: 20s
 
+  adminer:
+    image: adminer:latest
+    restart: unless-stopped
+    environment:
+      ADMINER_DEFAULT_SERVER: sql
+      ADMINER_DESIGN: pepa-linha
+    depends_on:
+      sql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PMA_PORT:?Set PMA_PORT in .env}:8080"
+
   keycloak:
-    image: quay.io/keycloak/keycloak:26.4
+    image: quay.io/keycloak/keycloak:26.8.4
     restart: unless-stopped
     command: ["start-dev", "--import-realm"]
     environment:
@@ -39,10 +51,13 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env}
       KC_HOSTNAME: ${KEYCLOAK_URL:?Set KEYCLOAK_URL in .env}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
       WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:?Set WEB_PUBLIC_URL in .env}
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:?Set KEYCLOAK_PORT in .env}:8080"
     volumes:
+      - keycloak_data:/opt/keycloak/data
       - ./keycloak:/opt/keycloak/data/import:ro
 
   apiservice:
@@ -83,5 +98,6 @@ services:
       - web_data_protection_keys:/var/dpkeys
 
 volumes:
+  keycloak_data:
   sql_data:
   web_data_protection_keys:

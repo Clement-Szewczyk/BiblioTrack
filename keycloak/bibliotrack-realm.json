@@ -1,7 +1,7 @@
 {
   "realm": "bibliotrack",
   "enabled": true,
-  "accessTokenLifespan": 3600,
+  "accessTokenLifespan": 600,
   "displayName": "BiblioTrack",
   "registrationAllowed": true,
   "roles": {
@@ -35,8 +35,7 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "http://localhost:*",
-        "${WEB_PUBLIC_URL}/*"
+        "${WEB_PUBLIC_URL}/signin-oidc"
       ],
       "webOrigins": [
         "+"
